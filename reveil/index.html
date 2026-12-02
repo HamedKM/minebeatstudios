@@ -80,6 +80,7 @@ dialog .player{position:sticky;left:auto;right:auto;bottom:0;margin:0;max-width:
 .prow .pvhost{flex-basis:100%;max-width:360px;aspect-ratio:16/9}.prow .pvhost:empty,.vph:empty{display:none}.vph{max-width:360px;aspect-ratio:16/9}
 .prow.sel{background:color-mix(in srgb,var(--acc) 10%,transparent);border-radius:10px;padding-inline:6px}
 .btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.pvst{font-weight:600}.pvst:empty{display:none}
+.warn{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad);font-weight:600;font-size:14px;padding:8px 12px;border-radius:10px;margin:6px 0}
 .dhead{display:flex;justify-content:space-between;align-items:center;gap:10px}.x:focus:not(:focus-visible){outline:none}
 @media(max-width:600px){.prow.pk label{flex-basis:100%}.prow.pk{padding-bottom:8px}}
 .tvv{width:100%;height:100%;background:#000;border-radius:12px;display:block}.ring .yt:empty{display:none}
@@ -141,7 +142,7 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
   </div>
 </section>
 
-<p class="note" style="text-align:center;padding-bottom:24px">Version 6 · 3 décembre, 00 h 30</p>
+<p class="note" style="text-align:center;padding-bottom:24px">Version 7 · 3 décembre, 00 h 40</p>
 <div id="ytPrev" hidden></div>
 
 <div class="dawn" id="dawn" hidden>
@@ -230,11 +231,17 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
       <label class="f" id="wRamp"><span>Montée du volume</span><select id="fRamp"><option value="15">15 secondes</option><option value="30">30 secondes</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select></label>
       <label class="f"><span>Répéter (snooze)</span><select id="fSnooze"><option value="5">5 min</option><option value="9">9 min</option><option value="10">10 min</option><option value="15">15 min</option></select></label>
     </div>
-    <div class="two">
-      <div class="f"><span>Sonnerie de secours</span><div class="srow"><select id="fBackup" aria-label="Sonnerie de secours"></select><button type="button" class="btn small" id="fBListen">Écouter</button></div></div>
-      <label class="f"><span>Insister si je dors encore</span><select id="fInsist"><option value="0">Non</option><option value="5">Après 5 min</option><option value="10">Après 10 min</option><option value="15">Après 15 min</option></select></label>
+    <div class="f"><span>Sonnerie de secours</span>
+      <label class="opt"><input type="checkbox" id="fBOn"> Activer la sonnerie de secours (puissance maximale)</label>
+      <div class="hint">Elle sonne si le son choisi ne démarre pas, se coupe ou reste muet.</div>
+      <div id="wBackup">
+        <div class="warn">Attention : la pré-écoute de ces sonneries est forte (puissance maximale).</div>
+        <div class="pool" id="bList"></div>
+        <label class="f" style="margin-top:10px"><span>Insister si je dors encore</span><select id="fInsist"><option value="0">Non</option><option value="5">Après 5 min</option><option value="10">Après 10 min</option><option value="15">Après 15 min</option></select></label>
+        <div class="hint">« Insister » ajoute la sonnerie de secours par-dessus si vous n'avez pas touché « Je suis réveillé ».</div>
+      </div>
+      <div class="hint bad" id="bOffHint" hidden>Sans secours, si la radio, la télé ou la vidéo ne marche pas, rien ne sonnera.</div>
     </div>
-    <div class="hint">« Insister » ajoute la sonnerie de secours par-dessus si vous n'avez pas touché « Je suis réveillé ».</div>
     <div class="err" id="fErr"></div>
     <div class="acts">
       <button type="button" class="btn" id="fTest">Essayer maintenant</button>
@@ -408,7 +415,8 @@ async function ring(a,{test=false,item=null}={}){if(R)stopRing();stopPreview();
  if(R!==r){r.main.stop();return}
  if(r.err)backup(r.err)}
 function backup(why){const r=R;if(!r||r.backup)return;
- r.backup=tonePlayer(r.a.backup||'mecanique');r.bt0=Date.now();r.backup.start().then(()=>r.backup.setVol(.5));
+ if(r.a.bOn===false){$('#rSt').textContent='Problème : '+why+' (sonnerie de secours désactivée)';return}
+ r.backup=tonePlayer(r.a.backup||'mecanique');r.bt0=Date.now();r.backup.start().then(()=>r.backup.setVol(1));
  $('#rSt').textContent='Sonnerie de secours : '+why;}
 /* ---------- lumière progressive (écran + torche Android) ---------- */
 let LT=null,testT=null;const lightDone={};
@@ -431,7 +439,7 @@ function stopRing(){stopLight();clearTimeout(testT);if(!R)return;try{R.main&&R.m
 function ringTick(){const r=R;if(!r)return;const now=Date.now(),el=(now-r.t0)/1000,a=r.a;
  const v=a.volMode==='const'?a.vm/100:Math.min(1,(a.vs+(a.vm-a.vs)*Math.min(1,el/a.ramp))/100);
  if(r.main&&!r.mainDead){r.main.setVol(v);r.main.pump()}$('#rMeter').style.width=Math.round(v*100)+'%';
- if(r.backup){r.backup.pump();r.backup.setVol(Math.min(1,.5+(now-r.bt0)/40000))}
+ if(r.backup){r.backup.pump();r.backup.setVol(1)}
  if(r.main&&!r.mainDead&&el>12&&now-r.lastCheck>5000){r.lastCheck=now;const h=r.main.health();r.fails=h.ok?0:r.fails+1;
   if(r.fails>=2){r.mainDead=true;try{r.main.stop()}catch(e){}backup(h.why)}}
  if(a.insist>0&&!r.insisted&&el>a.insist*60){r.insisted=true;if(!r.backup)backup('vous dormez encore ?')}}
@@ -469,11 +477,11 @@ document.addEventListener('visibilitychange',()=>{if(armed&&document.visibilityS
 
 /* ---------- écoute d'essai ---------- */
 let PV=null,pvT=0,pvDone=false,pvBtn=null;
-async function preview(it,btn){const same=btn&&pvBtn===btn;stopPreview();if(same||!it)return;vpStop();unlock();
+async function preview(it,btn,vol=.6){const same=btn&&pvBtn===btn;stopPreview();if(same||!it)return;vpStop();unlock();
  const r=btn&&btn.closest('.prow'),host=(r&&r.querySelector('.pvhost'))||$('#ytPrev');
  const p=makePlayer(it,host);PV=p;pvT=Date.now();pvDone=false;pvBtn=btn||null;
  if(btn){btn.dataset.lbl=btn.textContent;btn.textContent='Arrêter';btn.classList.add('on')}pvStatus('','');
- p.setVol(.6);try{await p.start();if(PV===p)p.setVol(.6)}catch(e){if(PV===p){pvDone=true;pvStatus('Ne fonctionne pas : '+(e.message||'démarrage impossible'),'bad')}}}
+ p.setVol(vol);try{await p.start();if(PV===p)p.setVol(vol)}catch(e){if(PV===p){pvDone=true;pvStatus('Ne fonctionne pas : '+(e.message||'démarrage impossible'),'bad')}}}
 function pvStatus(t,c){const r=pvBtn&&pvBtn.closest('.prow'),st=r&&r.querySelector('.pvst');if(st){st.textContent=t;st.className='pvst '+c}}
 function pvTick(){if(!PV||pvDone||Date.now()-pvT<7000)return;pvDone=true;const h=PV.health();pvStatus(h.ok?'Ça marche':'Ne fonctionne pas : '+h.why,h.ok?'ok':'bad')}
 function stopPreview(){if(PV){try{PV.stop()}catch(e){}PV=null}if(pvBtn){pvBtn.textContent=pvBtn.dataset.lbl||'Écouter';pvBtn.classList.remove('on')}pvBtn=null}
@@ -526,7 +534,6 @@ function renderTv(){$('#tvMsg').textContent=tvMsg;$('#tvList').hidden=!tvRes.len
 /* ---------- fenêtre de réglage d'un réveil ---------- */
 let editing=null,D=null;
 $('#fDays').innerHTML=[1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" value="${d}" aria-label="${DAYN[d]}"><span>${DAYN[d][0]}</span></label>`).join('');
-$('#fBackup').innerHTML=TONES.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
 const toneList=()=>toneItems().concat(lib.filter(i=>i.type==='file'));
 const radioList=()=>curItems().concat(lib.filter(i=>i.type==='radio'));
 const ytList=()=>lib.filter(i=>i.type==='yt');
@@ -558,12 +565,13 @@ function renderDlg(){stopPreview();if(VP)vpStop();if($('#wLight'))lightUI();
  tHint();
  $('#rList').innerHTML=radioList().map(it=>row(it,'pick',D.radio===it.id,it.id.startsWith('u:'),'radio')).join('');
  const tl=tvList();$('#vList').innerHTML=tl.length?tl.map(it=>row(it,'pick',D.tv===it.id,true,'tv')).join(''):'<div class="hint">Aucune chaîne choisie pour l\'instant : choisissez-en une ci-dessous.</div>';
+ $('#bList').innerHTML=toneItems().map(it=>row(it,'pick',D.backupId===it.id,false,'backupId')).join('');bUI();
  const y=ytList();$('#yList').innerHTML=y.length?y.map(it=>row(it,'pick',D.yt===it.id,true,'yt')).join(''):'<div class="hint">Aucune vidéo pour l\'instant.</div>';}
 function openDlg(a){editing=a||null;D=draft(a);a=a||{time:'07:00',label:'',days:[],vs:15,vm:90,ramp:60,snooze:9,insist:10,backup:'mecanique'};
  $('#dTitle').textContent=editing?'Modifier le réveil':'Nouveau réveil';$('#fTime').value=a.time;$('#fLabel').value=a.label;
  document.querySelectorAll('#fDays input').forEach(i=>i.checked=a.days.includes(+i.value));
  D.volMode=a.volMode||'ramp';D.lightWhen=a.lightWhen||'before';$('#fLight').value=a.light||0;$('#fTorch').checked=!!a.torch;
- $('#fVs').value=a.vs;$('#fVm').value=a.vm;$('#fRamp').value=a.ramp;$('#fSnooze').value=a.snooze;$('#fInsist').value=a.insist;$('#fBackup').value=a.backup;
+ $('#fVs').value=a.vs;$('#fVm').value=a.vm;$('#fRamp').value=a.ramp;$('#fSnooze').value=a.snooze;$('#fInsist').value=a.insist;D.backupId='tone:'+(a.backup||'mecanique');D.bOn=a.bOn!==false;$('#fBOn').checked=D.bOn;
  rbRes=[];rbMsg='';renderRb();tvRes=[];tvMsg='';renderTv();$('#fErr').textContent='';renderDlg();volUI();vpStop();lightUI();$('#dlg').showModal();$('#fX').focus({preventScroll:true});setTimeout(()=>{const f=document.activeElement;if(f&&f.id&&f.id!=='fX'&&f.tagName==='INPUT')f.blur()},50)}
 function volUI(){const c=D&&D.volMode==='const';$('#vS').textContent=$('#fVs').value+' %';$('#vM').textContent=$('#fVm').value+' %';
  $('#wVs').hidden=c;$('#wRamp').hidden=c;$('#vMl').textContent=c?'Niveau':'Volume final';
@@ -578,7 +586,7 @@ $('#dlg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
  if(ds.v){D.volMode=ds.v;vpSlider='vm';volUI();if(VP)VP.setVol(vpLevel())}
  if(ds.w){D.lightWhen=ds.w;lightUI()}
  if(ds.pick){D[ds.pick]=ds.id;renderDlg()}
- if(ds.pl)preview(getItem(ds.pl),b);
+ if(ds.pl)preview(getItem(ds.pl),b,b.closest('#bList')?1:.6);
  if(ds.rm){if(!ds.sure){ds.sure=1;b.textContent='Confirmer ?';return}
   const it=getItem(ds.rm);lib=lib.filter(x=>x.id!==ds.rm);if(it&&it.type==='file')fdel(it.fileId).catch(()=>{});
   D.pool.delete(ds.rm);if(D.toneFixed===ds.rm)D.toneFixed='tone:aube';if(D.radio===ds.rm)D.radio='cur:0';if(D.tv===ds.rm)D.tv=(tvList()[0]||{}).id||null;if(D.yt===ds.rm)D.yt=(ytList()[0]||{}).id||null;
@@ -606,12 +614,13 @@ $('#fUp').onchange=async e=>{for(const f of e.target.files){const id=uid();
  try{await fput(id,f);const it={id:'u:'+id,type:'file',fileId:id,name:f.name.replace(/\.[^.]+$/,'')};lib.push(it);D.pool.add(it.id);if(D.toneMode==='fixed')D.toneFixed=it.id}
  catch(err){$('#fErr').textContent='Impossible d\'enregistrer '+f.name}}
  e.target.value='';saveLib();renderDlg()};
-$('#fBListen').onclick=e=>preview(getItem('tone:'+$('#fBackup').value),e.currentTarget);
+$('#fBOn').onchange=e=>{D.bOn=e.target.checked;bUI()};
+function bUI(){$('#wBackup').hidden=!D.bOn;$('#bOffHint').hidden=D.bOn}
 $('#dlg').addEventListener('close',()=>{stopPreview();vpStop()});
 function readForm(){const a={id:editing?editing.id:uid(),time:$('#fTime').value,label:$('#fLabel').value.trim(),
  days:[...document.querySelectorAll('#fDays input:checked')].map(i=>+i.value),
  vs:+$('#fVs').value,vm:Math.max(+$('#fVm').value,+$('#fVs').value),ramp:+$('#fRamp').value,snooze:+$('#fSnooze').value,insist:+$('#fInsist').value,
- backup:$('#fBackup').value,enabled:true,lastPick:editing?editing.lastPick:null,
+ backup:(D.backupId||'tone:mecanique').slice(5),bOn:D.bOn,enabled:true,lastPick:editing?editing.lastPick:null,
  volMode:D.volMode,light:+$('#fLight').value,lightWhen:D.lightWhen,torch:$('#fTorch').checked,kind:D.kind,toneMode:D.toneMode,toneFixed:D.toneFixed,radio:D.radio,tv:D.tv,yt:D.yt,mode:'fixed',source:null};
  const ok=new Set(toneList().map(i=>i.id));a.pool=[...D.pool].filter(id=>ok.has(id));
  if(!a.time)return'Choisissez une heure.';
