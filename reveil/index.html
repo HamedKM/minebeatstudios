@@ -67,6 +67,12 @@ input[type=range]{padding:0;min-height:30px;accent-color:var(--acc)}
 dialog .player{position:sticky;left:auto;right:auto;bottom:0;margin:0;max-width:none;box-shadow:0 -6px 20px #0002}
 .ok{color:var(--ok)}.bad{color:var(--bad)}
 .ring{position:fixed;inset:0;z-index:10;background:linear-gradient(180deg,#2a1d33,#7a3b3a 70%,#f08a55);color:#fff5ea;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;overflow:auto}
+.dawn{position:fixed;inset:0;z-index:9;background:#000;color:#ffd9b8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;transition:background 1s linear}
+.dawn[hidden]{display:none}.dawn .clock{font-size:clamp(64px,18vw,170px)}.dawn .lbl{font-size:20px;font-weight:600}
+.dawn .btn{background:transparent;color:inherit;border-color:currentColor}
+.ring.bright{background:linear-gradient(180deg,#fff8e8,#ffe2c2 60%,#ffc48f);color:#3a2214}
+.ring.bright .st{color:#a3411c}.ring.bright .meter{background:#3a221422}.ring.bright .meter i{background:#3a2214}
+.ring.bright .big{background:#3a2214;color:#fff8e8}.ring.bright .btn{background:#3a221414;color:#3a2214;border-color:#3a221455}
 .ring .clock{font-size:clamp(64px,18vw,170px)}.ring .lbl{font-size:24px;font-weight:600}
 .ring .src{opacity:.85}.ring .st{min-height:1.5em;font-weight:600;color:#ffe2a8}
 .meter{width:min(320px,80vw);height:8px;border-radius:9px;background:#ffffff30;overflow:hidden}.meter i{display:block;height:100%;width:0;background:#fff5ea}
@@ -135,6 +141,12 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
   <div class="yt" id="ytPrev"></div>
 </div>
 
+<div class="dawn" id="dawn" hidden>
+  <div class="clock" id="dawnT">--:--</div>
+  <div class="lbl" id="dawnL"></div>
+  <button class="btn" id="dawnOff">Éteindre la lumière</button>
+</div>
+
 <div class="ring" id="ring" hidden>
   <div class="clock" id="rClock">--:--</div>
   <div class="lbl" id="rLbl"></div>
@@ -182,12 +194,19 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
       <div class="srow"><input id="yN" data-enter="yAdd" placeholder="Nom (facultatif)"><button type="button" class="btn small" id="yAdd">Ajouter la vidéo</button></div>
       <div class="hint">Parcourir directement votre compte YouTube n'est pas encore possible : il faut copier le lien depuis l'app YouTube (Partager → Copier le lien).</div>
     </div>
-    <div class="two">
-      <label class="f"><span>Volume de départ <b id="vS"></b></span><input type="range" id="fVs" min="5" max="100" step="5"></label>
-      <label class="f"><span>Volume final <b id="vM"></b></span><input type="range" id="fVm" min="10" max="100" step="5"></label>
+    <div class="f"><span>Volume</span>
+      <div class="seg sub" id="fVMode"><button type="button" data-v="ramp">Monte progressivement</button><button type="button" data-v="const">Niveau constant</button></div>
     </div>
     <div class="two">
-      <label class="f"><span>Montée du volume</span><select id="fRamp"><option value="15">15 secondes</option><option value="30">30 secondes</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select></label>
+      <label class="f" id="wVs"><span>Volume de départ <b id="vS"></b></span><input type="range" id="fVs" min="5" max="100" step="5"></label>
+      <label class="f"><span><span id="vMl">Volume final</span> <b id="vM"></b></span><input type="range" id="fVm" min="10" max="100" step="5"></label>
+    </div>
+    <div class="f"><span>Lumière</span>
+      <select id="fLight"><option value="0">Pas de lumière</option><option value="1">Monte en 1 minute</option><option value="2">Monte en 2 minutes</option><option value="3">Monte en 3 minutes</option><option value="4">Monte en 4 minutes</option><option value="5">Monte en 5 minutes</option></select>
+      <div class="hint">L'écran s'éclaire doucement, du rouge au blanc, avant l'heure du réveil. Sur Android, la lampe torche s'allume aussi. Sur iPhone, une page web ne peut pas allumer la torche.</div>
+    </div>
+    <div class="two">
+      <label class="f" id="wRamp"><span>Montée du volume</span><select id="fRamp"><option value="15">15 secondes</option><option value="30">30 secondes</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select></label>
       <label class="f"><span>Répéter (snooze)</span><select id="fSnooze"><option value="5">5 min</option><option value="9">9 min</option><option value="10">10 min</option><option value="15">15 min</option></select></label>
     </div>
     <div class="two">
@@ -330,7 +349,7 @@ function renderNext(){let best=null,ba=null;for(const a of alarms)if(due[a.id]&&
  $('#next').textContent=`Prochain réveil ${day} à ${ba.time} · dans ${h?h+' h ':''}${m} min`}
 $('#alarms').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.edit)openDlg(alarms.find(a=>a.id===b.dataset.edit));
- if(b.dataset.test){unlock();ring(alarms.find(a=>a.id===b.dataset.test),{test:true})}
+ if(b.dataset.test)testAlarm(alarms.find(a=>a.id===b.dataset.test));
  if(b.dataset.del&&b.dataset.sure){alarms=alarms.filter(a=>a.id!==b.dataset.del);saveAlarms();recompute();renderAlarms()}
  else if(b.dataset.del){b.dataset.sure=1;b.textContent='Confirmer ?'}});
 $('#alarms').addEventListener('change',e=>{const id=e.target.dataset.tog;if(!id)return;const a=alarms.find(x=>x.id===id);a.enabled=e.target.checked;saveAlarms();recompute();renderAlarms()});
@@ -341,7 +360,7 @@ async function ring(a,{test=false,item=null}={}){if(R)stopRing();stopPreview();
  if(!item){if(a.mode==='random'){const pool=a.pool.filter(getItem);let c=pool.filter(id=>id!==a.lastPick);if(!c.length)c=pool;
    const id=c[Math.floor(Math.random()*c.length)];item=getItem(id);if(item&&!test){a.lastPick=id;saveAlarms()}}else item=getItem(a.source)}
  const r={a,item,t0:Date.now(),fails:0,lastCheck:0,backup:null,main:null,insisted:false,err:null};R=r;
- $('#ring').hidden=false;$('#rLbl').textContent=(test?'Essai · ':'')+(a.label||'Réveil');$('#rSnooze').textContent='Encore '+a.snooze+' min';
+ $('#ring').hidden=false;$('#ring').classList.toggle('bright',a.light>0);$('#rLbl').textContent=(test?'Essai · ':'')+(a.label||'Réveil');$('#rSnooze').textContent='Encore '+a.snooze+' min';
  $('#rSrc').textContent=item?TYPEN[item.type]+' : '+item.name:'Son introuvable';$('#rSt').textContent='';
  if(!item){backup('le son choisi n\'existe plus');return}
  r.main=makePlayer(item,$('#ytRing'));r.main.setVol(a.vs/100);
@@ -351,9 +370,25 @@ async function ring(a,{test=false,item=null}={}){if(R)stopRing();stopPreview();
 function backup(why){const r=R;if(!r||r.backup)return;
  r.backup=tonePlayer(r.a.backup||'mecanique');r.bt0=Date.now();r.backup.start().then(()=>r.backup.setVol(.5));
  $('#rSt').textContent='Sonnerie de secours : '+why;}
-function stopRing(){if(!R)return;try{R.main&&R.main.stop()}catch(e){}try{R.backup&&R.backup.stop()}catch(e){}R=null;$('#ring').hidden=true}
+/* ---------- lumière progressive (écran + torche Android) ---------- */
+let LT=null,testT=null;const lightDone={};
+const DAWN=[[0,[0,0,0]],[.25,[50,8,0]],[.5,[150,45,10]],[.75,[255,140,70]],[.9,[255,205,150]],[1,[255,248,232]]];
+function dawnColor(p){for(let i=1;i<DAWN.length;i++){const[b,cb]=DAWN[i],[a0,ca]=DAWN[i-1];if(p<=b){const k=(p-a0)/(b-a0);return'rgb('+ca.map((c,j)=>Math.round(c+(cb[j]-c)*k)).join(',')+')'}}return'rgb(255,248,232)'}
+function startLight(a,end){stopLight();LT={a,start:Date.now(),end,torch:null,torchTried:false};lightDone[a.id]=end;$('#dawn').hidden=false;
+ $('#dawnL').textContent='Réveil à '+new Date(end).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});lock();lightTick()}
+function lightTick(){const l=LT;if(!l)return;const p=Math.max(0,Math.min(1,(Date.now()-l.start)/Math.max(1,l.end-l.start)));
+ const d=$('#dawn');d.style.background=dawnColor(p);d.style.color=p>.7?'#4a2a14':'#ffd9b8';$('#dawnT').textContent=$('#rClock').textContent;
+ if(p>.35&&!l.torchTried){l.torchTried=true;torchOn(l)}}
+async function torchOn(l){try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
+ const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const t=s.getVideoTracks()[0];
+ const cap=t.getCapabilities?t.getCapabilities():{};if(!cap.torch||LT!==l){s.getTracks().forEach(x=>x.stop());return}
+ await t.applyConstraints({advanced:[{torch:true}]});l.torch=s}catch(e){}}
+function stopLight(){if(LT&&LT.torch)LT.torch.getTracks().forEach(t=>t.stop());LT=null;$('#dawn').hidden=true}
+$('#dawnOff').onclick=stopLight;
+function testAlarm(a){unlock();clearTimeout(testT);if(a.light>0){startLight(a,Date.now()+10000);testT=setTimeout(()=>ring(a,{test:true}),10000)}else ring(a,{test:true})}
+function stopRing(){stopLight();clearTimeout(testT);if(!R)return;try{R.main&&R.main.stop()}catch(e){}try{R.backup&&R.backup.stop()}catch(e){}R=null;$('#ring').hidden=true}
 function ringTick(){const r=R;if(!r)return;const now=Date.now(),el=(now-r.t0)/1000,a=r.a;
- const v=Math.min(1,(a.vs+(a.vm-a.vs)*Math.min(1,el/a.ramp))/100);
+ const v=a.volMode==='const'?a.vm/100:Math.min(1,(a.vs+(a.vm-a.vs)*Math.min(1,el/a.ramp))/100);
  if(r.main&&!r.mainDead){r.main.setVol(v);r.main.pump()}$('#rMeter').style.width=Math.round(v*100)+'%';
  if(r.backup){r.backup.pump();r.backup.setVol(Math.min(1,.5+(now-r.bt0)/40000))}
  if(r.main&&!r.mainDead&&el>12&&now-r.lastCheck>5000){r.lastCheck=now;const h=r.main.health();r.fails=h.ok?0:r.fails+1;
@@ -370,11 +405,13 @@ function tick(){const now=Date.now(),d=new Date(now);
   $('#clock').innerHTML=t+'<small>'+pad(d.getSeconds())+'</small>';$('#rClock').textContent=t;
   $('#date').textContent=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   if(lastSec===0&&!snoozeAt)renderNext();
-  for(const a of alarms){const at=due[a.id];if(at&&now>=at){if(now-at<15*60000){unlock();ring(a)}
+  for(const a of alarms){const at=due[a.id];
+   if(at&&a.light>0&&!R&&lightDone[a.id]!==at&&now<at&&now>=at-a.light*60000)startLight(a,at);
+   if(at&&now>=at){if(now-at<15*60000){unlock();ring(a)}
    if(!a.days.length){a.enabled=false;saveAlarms()}due[a.id]=a.enabled?nextAt(a,now):null;renderAlarms()}}
   if(snoozeAt&&now>=snoozeAt.t){const s=snoozeAt;snoozeAt=null;ring(s.a,{item:s.item});renderNext()}
   pvTick()}
- ringTick();if(PV)PV.pump()}
+ ringTick();lightTick();if(PV)PV.pump()}
 try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),250)'],{type:'text/javascript'})));w.onmessage=tick;w.onerror=()=>setInterval(tick,250)}catch(e){setInterval(tick,250)}
 setInterval(tick,1000);
 
@@ -384,7 +421,8 @@ function unlock(){try{const c=ac();if(c.state!=='running')c.resume().catch(()=>{
 async function lock(){try{if('wakeLock'in navigator&&document.visibilityState==='visible'&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;renderArm()})}}catch(e){}renderArm()}
 function renderArm(){const b=$('#armBtn'),ok=armed&&ctx&&ctx.state==='running';b.className='btn arm '+(ok?'on':'off');
  b.textContent=ok?(wl?'Réveil actif · écran maintenu allumé':'Réveil actif · gardez l\'écran allumé'):'Activer le réveil (touchez ici)'}
-$('#armBtn').onclick=async()=>{armed=true;const c=ac();await c.resume().catch(()=>{});const o=c.createOscillator(),g=c.createGain();g.gain.value=.0001;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.1);lock()};
+$('#armBtn').onclick=async()=>{armed=true;const c=ac();await c.resume().catch(()=>{});const o=c.createOscillator(),g=c.createGain();g.gain.value=.0001;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.1);lock();
+ if(/Android/i.test(navigator.userAgent)&&alarms.some(a=>a.enabled&&a.light>0)&&navigator.mediaDevices)navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(s=>s.getTracks().forEach(t=>t.stop())).catch(()=>{})};
 document.addEventListener('pointerdown',unlock);
 document.addEventListener('visibilitychange',()=>{if(armed&&document.visibilityState==='visible'){unlock();lock()}});
 
@@ -445,9 +483,12 @@ function renderDlg(){
 function openDlg(a){editing=a||null;D=draft(a);a=a||{time:'07:00',label:'',days:[],vs:15,vm:90,ramp:60,snooze:9,insist:10,backup:'mecanique'};
  $('#dTitle').textContent=editing?'Modifier le réveil':'Nouveau réveil';$('#fTime').value=a.time;$('#fLabel').value=a.label;
  document.querySelectorAll('#fDays input').forEach(i=>i.checked=a.days.includes(+i.value));
+ D.volMode=a.volMode||'ramp';$('#fLight').value=a.light||0;
  $('#fVs').value=a.vs;$('#fVm').value=a.vm;$('#fRamp').value=a.ramp;$('#fSnooze').value=a.snooze;$('#fInsist').value=a.insist;$('#fBackup').value=a.backup;
  rbRes=[];rbMsg='';renderRb();$('#fErr').textContent='';renderDlg();volUI();$('#form').append($('#player'));$('#dlg').showModal()}
-function volUI(){$('#vS').textContent=$('#fVs').value+' %';$('#vM').textContent=$('#fVm').value+' %'}
+function volUI(){const c=D&&D.volMode==='const';$('#vS').textContent=$('#fVs').value+' %';$('#vM').textContent=$('#fVm').value+' %';
+ $('#wVs').hidden=c;$('#wRamp').hidden=c;$('#vMl').textContent=c?'Niveau':'Volume final';
+ document.querySelectorAll('#fVMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(c?'const':'ramp')))}
 $('#fVs').oninput=volUI;$('#fVm').oninput=volUI;
 $('#form').addEventListener('keydown',e=>{const k=e.target.dataset&&e.target.dataset.enter;if(e.key==='Enter'&&k){e.preventDefault();$('#'+k).click()}});
 $('#dlg').addEventListener('change',e=>{const i=e.target;
@@ -456,6 +497,7 @@ $('#dlg').addEventListener('change',e=>{const i=e.target;
 $('#dlg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
  if(ds.k){D.kind=ds.k;renderDlg()}
  if(ds.m){D.toneMode=ds.m;renderDlg()}
+ if(ds.v){D.volMode=ds.v;volUI()}
  if(ds.pl)preview(getItem(ds.pl));
  if(ds.rm){if(!ds.sure){ds.sure=1;b.textContent='Confirmer ?';return}
   const it=getItem(ds.rm);lib=lib.filter(x=>x.id!==ds.rm);if(it&&it.type==='file')fdel(it.fileId).catch(()=>{});
@@ -483,7 +525,7 @@ function readForm(){const a={id:editing?editing.id:uid(),time:$('#fTime').value,
  days:[...document.querySelectorAll('#fDays input:checked')].map(i=>+i.value),
  vs:+$('#fVs').value,vm:Math.max(+$('#fVm').value,+$('#fVs').value),ramp:+$('#fRamp').value,snooze:+$('#fSnooze').value,insist:+$('#fInsist').value,
  backup:$('#fBackup').value,enabled:true,lastPick:editing?editing.lastPick:null,
- kind:D.kind,toneMode:D.toneMode,toneFixed:D.toneFixed,radio:D.radio,yt:D.yt,mode:'fixed',source:null};
+ volMode:D.volMode,light:+$('#fLight').value,kind:D.kind,toneMode:D.toneMode,toneFixed:D.toneFixed,radio:D.radio,yt:D.yt,mode:'fixed',source:null};
  const ok=new Set(toneList().map(i=>i.id));a.pool=[...D.pool].filter(id=>ok.has(id));
  if(!a.time)return'Choisissez une heure.';
  if(D.kind==='tone'){if(D.toneMode==='random'){if(!a.pool.length)return'Cochez au moins une sonnerie.';a.mode='random'}else{if(!getItem(D.toneFixed))return'Choisissez une sonnerie.';a.source=D.toneFixed}}
@@ -493,7 +535,7 @@ function readForm(){const a={id:editing?editing.id:uid(),time:$('#fTime').value,
 $('#form').onsubmit=e=>{e.preventDefault();const a=readForm();if(typeof a==='string'){$('#fErr').textContent=a;return}
  if(editing)alarms[alarms.indexOf(editing)]=a;else alarms.push(a);alarms.sort((x,y)=>x.time.localeCompare(y.time));saveAlarms();recompute();renderAlarms();$('#dlg').close()};
 $('#fCancel').onclick=()=>$('#dlg').close();
-$('#fTest').onclick=()=>{const a=readForm();if(typeof a==='string'){$('#fErr').textContent=a;return}unlock();$('#dlg').close();ring(a,{test:true})};
+$('#fTest').onclick=()=>{const a=readForm();if(typeof a==='string'){$('#fErr').textContent=a;return}$('#dlg').close();testAlarm(a)};
 $('#addAlarm').onclick=()=>openDlg(null);
 
 recompute();renderAlarms();renderArm();tick();
