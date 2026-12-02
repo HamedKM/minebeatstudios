@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radio réveil</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Réveil">
+<meta name="theme-color" content="#2a2038">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calme, chambre à coucher, rassurant
+   IDEA: un radio-réveil de chevet — gros chiffres, boutons francs
+   PICTURE: l'horloge géante avec le prochain réveil
+   COLOUR and TYPE: nuit prune, aube corail ; Outfit
+   LAYOUT: horloge en haut, réveils, bibliothèque, conseils */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4eee6,#141118);--card:light-dark(#fffaf3,#1f1a26);--ink:light-dark(#231c27,#f1e9de);
+--mute:light-dark(#6d6370,#a99fae);--line:light-dark(#e3d8cb,#332b3a);--acc:light-dark(#d9482b,#ff7a55);
+--acc2:light-dark(#3b2c52,#c9b8f0);--ok:light-dark(#2f7a4b,#6fd39a);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}h2{font-size:28px;font-weight:600}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px max(5vw,16px);border-bottom:1px solid var(--line)}
+.brand{font-weight:700;font-size:18px}
+.hero{background:linear-gradient(180deg,light-dark(#2a2038,#0d0b12) 0%,light-dark(#4a2f4f,#1c1424) 62%,light-dark(#d9724f,#5a2a2a) 100%);color:#fbefe3;text-align:center;padding:clamp(28px,6vw,72px) 16px clamp(24px,5vw,56px)}
+.clock{font-size:clamp(72px,20vw,200px);font-weight:200;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.clock small{font-size:.28em;opacity:.6;margin-left:.1em}
+.date{font-size:18px;opacity:.85;margin-top:6px}
+.next{display:inline-block;margin-top:18px;padding:10px 18px;border-radius:999px;background:#ffffff1f;font-size:17px}
+.btn{font:inherit;font-size:16px;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--acc)}.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.btn.small{min-height:38px;padding:4px 12px;font-size:15px}.btn.danger{color:var(--bad)}
+.arm{font-weight:600}.arm.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.arm.off{background:var(--acc);border-color:var(--acc);color:#fff;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--acc) 25%,transparent)}}
+@media(prefers-reduced-motion:reduce){.arm.off{animation:none}}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.alarms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.al{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;display:grid;gap:6px}
+.al.offa{opacity:.55}.al .t{font-size:46px;font-weight:300;line-height:1;font-variant-numeric:tabular-nums}
+.al .meta{color:var(--mute);font-size:15px}.al .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.sw{position:relative;width:52px;height:30px;flex:none}.sw input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer}
+.sw span{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:.2s;pointer-events:none}
+.sw span::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+span{background:var(--acc)}.sw input:checked+span::after{left:25px}
+.sw input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 18px}
+.tabs button{font:inherit;min-height:44px;padding:6px 16px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--acc2);color:var(--bg);border-color:var(--acc2)}
+.list{display:grid;gap:8px}.item{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.item .n{flex:1 1 200px;font-weight:600}.item .n small{display:block;font-weight:400;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.note{color:var(--mute);font-size:14px;margin:8px 0 14px}
+.form{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.form input{flex:1 1 180px}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+input[type=range]{padding:0;min-height:30px;accent-color:var(--acc)}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.tip{border-top:3px solid var(--acc2);padding-top:10px}.tip h3{font-size:17px;margin-bottom:4px}.tip p{margin:0;color:var(--mute);font-size:15px}
+.player{position:fixed;left:12px;right:12px;bottom:12px;max-width:720px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;box-shadow:0 10px 40px #0004;display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:5}
+.player[hidden],.ring[hidden]{display:none}.player .n{flex:1 1 200px}.player .yt{width:100%;max-width:320px;aspect-ratio:16/9}.player .yt:empty{display:none}
+dialog .player{position:sticky;left:auto;right:auto;bottom:0;margin:0;max-width:none;box-shadow:0 -6px 20px #0002}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.ring{position:fixed;inset:0;z-index:10;background:linear-gradient(180deg,#2a1d33,#7a3b3a 70%,#f08a55);color:#fff5ea;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;overflow:auto}
+.ring .clock{font-size:clamp(64px,18vw,170px)}.ring .lbl{font-size:24px;font-weight:600}
+.ring .src{opacity:.85}.ring .st{min-height:1.5em;font-weight:600;color:#ffe2a8}
+.meter{width:min(320px,80vw);height:8px;border-radius:9px;background:#ffffff30;overflow:hidden}.meter i{display:block;height:100%;width:0;background:#fff5ea}
+.ring .yt{width:min(420px,90vw);aspect-ratio:16/9}.ring .yt:empty{display:none}
+.ring .big{font:inherit;cursor:pointer;font-size:22px;padding:18px 34px;border-radius:18px;background:#fff5ea;color:#2a1d33;border:0;font-weight:700}
+.ring .btn{background:#ffffff22;color:#fff;border-color:#ffffff55}
+dialog{border:0;border-radius:20px;padding:0;background:var(--card);color:var(--ink);width:min(560px,94vw);max-height:92vh}
+dialog::backdrop{background:#0008}.dlg{padding:20px;display:grid;gap:14px}
+.f{display:grid;gap:6px}.f>span{font-weight:600}.hint{font-size:13px;color:var(--mute)}
+.days{display:flex;gap:6px;flex-wrap:wrap}.days label{position:relative}.days input{position:absolute;opacity:0}
+.days span{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);cursor:pointer;font-weight:600}
+.days input:checked+span{background:var(--acc);color:#fff;border-color:var(--acc)}.days input:focus-visible+span{outline:3px solid var(--acc)}
+[hidden]{display:none!important}
+input[type=checkbox],input[type=radio]{min-height:0;width:20px;height:20px;padding:0;margin:0;flex:none;accent-color:var(--acc)}
+.opt{display:flex;gap:10px;align-items:center;min-height:40px;cursor:pointer}
+.srow{display:flex;gap:8px;align-items:center}.srow select{flex:1}
+.pool{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:8px 12px;display:grid;gap:2px;margin-top:8px}
+.prow{display:flex;gap:8px;align-items:center}.prow label{flex:1;display:flex;gap:10px;align-items:center;min-height:40px;cursor:pointer}
+.pool b{font-size:13px;color:var(--mute);margin-top:6px}
+.pbtn{width:100%;display:flex;justify-content:space-between;align-items:center}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.err{color:var(--bad);font-weight:600;min-height:1.2em}
+.dlg .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:600px){.two{grid-template-columns:1fr}.al .t{font-size:40px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">Radio réveil</div>
+  <button id="armBtn" class="btn arm off">Activer le réveil</button>
+</header>
+
+<section class="hero">
+  <div class="clock" id="clock">--:--</div>
+  <div class="date" id="date"></div>
+  <div class="next" id="next">Aucun réveil programmé</div>
+</section>
+
+<section class="band">
+  <div class="row"><h2>Mes réveils</h2><button id="addAlarm" class="btn primary">+ Nouveau réveil</button></div>
+  <div class="alarms" id="alarms"></div>
+</section>
+
+<section class="band">
+  <h2>Sons, radios et vidéos</h2>
+  <div class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-t="tones" aria-selected="true">Sonneries</button>
+    <button role="tab" data-t="radios" aria-selected="false">Radios</button>
+    <button role="tab" data-t="yt" aria-selected="false">YouTube et podcasts</button>
+    <button role="tab" data-t="files" aria-selected="false">Mes musiques</button>
+  </div>
+  <div id="tabBody"></div>
+</section>
+
+<section class="band">
+  <h2 style="margin-bottom:16px">Pour être sûr de se réveiller</h2>
+  <div class="tips">
+    <div class="tip"><h3>Activez chaque soir</h3><p>Le navigateur n'autorise le son qu'après un clic. Touchez « Activer le réveil » avant de dormir : l'écran restera allumé.</p></div>
+    <div class="tip"><h3>Laissez la page ouverte</h3><p>Gardez cet onglet au premier plan, l'appareil branché et le volume du système monté. Une page web ne peut pas sonner si le navigateur est fermé.</p></div>
+    <div class="tip"><h3>Le secours veille</h3><p>Si la radio ou la vidéo ne démarre pas, se coupe ou reste muette, une sonnerie de secours (fabriquée par la page, sans internet) prend le relais.</p></div>
+    <div class="tip"><h3>Sur téléphone</h3><p>Un téléphone verrouillé endort la page. L'idéal : une vieille tablette ou un vieux téléphone posé sur la table de nuit, branché.</p></div>
+  </div>
+</section>
+
+<div class="player" id="player" hidden>
+  <div class="n"><b id="pvName"></b><div id="pvMsg" class="hint">Test en cours…</div></div>
+  <button class="btn small" id="pvStop">Arrêter</button>
+  <div class="yt" id="ytPrev"></div>
+</div>
+
+<div class="ring" id="ring" hidden>
+  <div class="clock" id="rClock">--:--</div>
+  <div class="lbl" id="rLbl"></div>
+  <div class="src" id="rSrc"></div>
+  <div class="meter"><i id="rMeter"></i></div>
+  <div class="st" id="rSt"></div>
+  <div class="yt" id="ytRing"></div>
+  <button class="big" id="rStop">Je suis réveillé</button>
+  <button class="btn" id="rSnooze">Encore 9 min</button>
+</div>
+
+<dialog id="dlg">
+  <form class="dlg" id="form">
+    <h2 id="dTitle">Nouveau réveil</h2>
+    <div class="two">
+      <label class="f"><span>Heure</span><input type="time" id="fTime" required></label>
+      <label class="f"><span>Nom</span><input id="fLabel" placeholder="Ex. Travail"></label>
+    </div>
+    <div class="f"><span>Jours</span><div class="days" id="fDays"></div><div class="hint">Aucun jour coché = sonne une seule fois.</div></div>
+    <div class="f"><span>Son du réveil</span>
+      <label class="opt"><input type="radio" name="mode" value="fixed" checked> Toujours le même</label>
+      <label class="opt"><input type="radio" name="mode" value="random"> Au hasard chaque matin, parmi ma sélection</label>
+    </div>
+    <div class="srow" id="fFixed"><select id="fSource" aria-label="Son du réveil"></select><button type="button" class="btn small" id="fListen">Écouter</button></div>
+    <div id="fRand" hidden>
+      <button type="button" class="btn pbtn" id="fPoolBtn" aria-expanded="false"></button>
+      <div class="pool" id="fPool" hidden></div>
+    </div>
+    <div class="two">
+      <label class="f"><span>Volume de départ <b id="vS"></b></span><input type="range" id="fVs" min="5" max="100" step="5"></label>
+      <label class="f"><span>Volume final <b id="vM"></b></span><input type="range" id="fVm" min="10" max="100" step="5"></label>
+    </div>
+    <div class="two">
+      <label class="f"><span>Montée du volume</span><select id="fRamp"><option value="15">15 secondes</option><option value="30">30 secondes</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select></label>
+      <label class="f"><span>Répéter (snooze)</span><select id="fSnooze"><option value="5">5 min</option><option value="9">9 min</option><option value="10">10 min</option><option value="15">15 min</option></select></label>
+    </div>
+    <div class="two">
+      <div class="f"><span>Sonnerie de secours</span><div class="srow"><select id="fBackup" aria-label="Sonnerie de secours"></select><button type="button" class="btn small" id="fBListen">Écouter</button></div></div>
+      <label class="f"><span>Insister si je dors encore</span><select id="fInsist"><option value="0">Non</option><option value="5">Après 5 min</option><option value="10">Après 10 min</option><option value="15">Après 15 min</option></select></label>
+    </div>
+    <div class="hint">« Insister » ajoute la sonnerie de secours par-dessus si vous n'avez pas touché « Je suis réveillé ».</div>
+    <div class="err" id="fErr"></div>
+    <div class="acts">
+      <button type="button" class="btn" id="fTest">Essayer maintenant</button>
+      <button type="button" class="btn" id="fCancel">Annuler</button>
+      <button type="submit" class="btn primary">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('rr_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('rr_'+k,JSON.stringify(v))}catch(e){}}};
+const uid=()=>Math.random().toString(36).slice(2,10);
+const pad=n=>String(n).padStart(2,'0');
+const DAYN=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+
+/* ---------- stockage des fichiers audio (IndexedDB) ---------- */
+let dbp=null;
+const openDb=()=>dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open('radio-reveil',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+const idb=(mode,fn)=>openDb().then(db=>new Promise((res,rej)=>{const t=db.transaction('files',mode);const r=fn(t.objectStore('files'));t.oncomplete=()=>res(r.result);t.onerror=()=>rej(t.error)}));
+const fput=(k,v)=>idb('readwrite',s=>s.put(v,k)),fget=k=>idb('readonly',s=>s.get(k)),fdel=k=>idb('readwrite',s=>s.delete(k));
+
+/* ---------- moteur audio : sonneries fabriquées par la page ---------- */
+let ctx=null;
+function ac(){if(!ctx){const C=window.AudioContext||window.webkitAudioContext;ctx=new C();ctx.onstatechange=renderArm}return ctx}
+function osc(out,t,f,d,o={}){const type=o.type||'sine',v=o.v??.4,a=o.a??.005;const c=ctx,n=c.createOscillator(),g=c.createGain();
+  n.type=type;n.frequency.setValueAtTime(f,t);if(o.f2)n.frequency.exponentialRampToValueAtTime(o.f2,t+d);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);
+  n.connect(g);g.connect(out);n.start(t);n.stop(t+a+d+.05)}
+const N=n=>440*Math.pow(2,(n-69)/12);
+const TONES=[
+ {id:'classique',name:'Bip classique',p:(o,t)=>{for(let i=0;i<4;i++)osc(o,t+i*.2,880,.1,{type:'square',v:.25});return 1.4}},
+ {id:'digital',name:'Réveil digital',p:(o,t)=>{for(let i=0;i<8;i++)osc(o,t+i*.09,i%2?1250:1000,.06,{type:'square',v:.2});return 1.3}},
+ {id:'mecanique',name:'Sonnerie mécanique',p:(o,t)=>{for(let i=0;i<34;i++)osc(o,t+i*.03,i%2?2100:1700,.025,{type:'square',v:.22,a:.002});return 1.6}},
+ {id:'carillon',name:'Carillon',p:(o,t)=>{[64,60,62,55].forEach((n,i)=>{osc(o,t+i*.6,N(n),1.6,{v:.35});osc(o,t+i*.6,N(n)*2,1,{v:.1})});return 3.4}},
+ {id:'marimba',name:'Marimba',p:(o,t)=>{[72,76,79,84,79,76].forEach((n,i)=>{osc(o,t+i*.16,N(n),.35,{type:'triangle',v:.45});osc(o,t+i*.16,N(n)*4,.08,{v:.08})});return 1.5}},
+ {id:'aube',name:'Aube douce',p:(o,t)=>{[60,64,67,71,74].forEach((n,i)=>osc(o,t+i*.12,N(n),3,{v:.12,a:1.2}));return 4.6}},
+ {id:'oiseaux',name:'Oiseaux',p:(o,t)=>{for(let i=0;i<6;i++){const s=t+i*.18+Math.random()*.08,f=2200+Math.random()*1400;osc(o,s,f,.09,{v:.18,f2:f*1.5})}return 2.2}},
+ {id:'cloche',name:'Cloche',p:(o,t)=>{const f=N(69);[[1,.35],[2.76,.15],[5.4,.08],[8.93,.04]].forEach(([m,v])=>osc(o,t,f*m,2.2/Math.pow(m,.3),{v}));return 2.4}},
+ {id:'sirene',name:'Sirène douce',p:(o,t)=>{osc(o,t,600,.6,{v:.25,f2:1200,a:.05});osc(o,t+.6,1200,.6,{v:.25,f2:600,a:.02});return 1.4}},
+ {id:'gong',name:'Gong zen',p:(o,t)=>{[[110,.4],[264,.15],[429,.08],[572,.05]].forEach(([f,v])=>osc(o,t,f,5,{v,a:.01}));return 5}},
+ {id:'fanfare',name:'Petite fanfare',p:(o,t)=>{[[67,.15],[67,.15],[67,.15],[72,.5]].reduce((s,[n,d])=>{osc(o,t+s,N(n),d,{type:'sawtooth',v:.15});return s+d+.05},0);return 1.8}},
+ {id:'goutte',name:'Gouttes d\'eau',p:(o,t)=>{for(let i=0;i<5;i++){const f=900+Math.random()*900;osc(o,t+i*.3+Math.random()*.1,f,.12,{v:.3,f2:f*1.8})}return 2}}
+];
+function tonePlayer(id){const T=TONES.find(x=>x.id===id)||TONES[0];let out=null,next=0,stopped=false;
+ return{kind:'tone',label:T.name,
+  async start(){const c=ac();if(c.state!=='running')await c.resume().catch(()=>{});out=c.createGain();out.gain.value=0;out.connect(c.destination);next=c.currentTime+.05;this.pump()},
+  pump(){if(stopped||!out)return;while(next<ctx.currentTime+2.5)next+=T.p(out,next)},
+  setVol(v){if(out)out.gain.setTargetAtTime(v,ctx.currentTime,.05)},
+  stop(){stopped=true;if(out)try{out.disconnect()}catch(e){}},
+  health(){return ctx&&ctx.state==='running'?{ok:true}:{ok:false,why:'le son du navigateur est bloqué'}}}}
+
+/* ---------- lecteurs radio / fichier / podcast ---------- */
+function mediaPlayer(getSrc,{label,start=0,kind}){const el=new Audio();let err=null,last=null,url='';
+ el.addEventListener('error',()=>{err='flux illisible ou introuvable'});
+ return{kind,label,
+  async start(){url=await getSrc();el.src=url;el.volume=0;if(start)el.addEventListener('loadedmetadata',()=>{try{el.currentTime=start}catch(e){}},{once:true});try{await el.play()}catch(e){throw new Error(e&&e.name==='NotAllowedError'?'le navigateur a bloqué le son (touchez « Activer le réveil »)':'flux illisible ou introuvable')}},
+  pump(){},setVol(v){el.volume=Math.max(0,Math.min(1,v))},
+  stop(){el.pause();el.removeAttribute('src');el.load();if(url.startsWith('blob:'))URL.revokeObjectURL(url)},
+  health(){if(err)return{ok:false,why:err};if(el.paused)return{ok:false,why:'la lecture ne démarre pas'};if(el.muted)return{ok:false,why:'son coupé'};
+   const t=el.currentTime,base=last==null?start:last;last=t;return t>base+.5?{ok:true}:{ok:false,why:'le son n\'avance pas (flux bloqué ?)'}}}}
+
+/* ---------- lecteur YouTube ---------- */
+let ytp=null;
+function loadYT(){return ytp||(ytp=new Promise((res,rej)=>{if(window.YT&&YT.Player)return res();window.onYouTubeIframeAPIReady=()=>res();
+ const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{ytp=null;rej(new Error('YouTube injoignable'))};document.head.append(s);
+ setTimeout(()=>{if(!(window.YT&&YT.Player)){ytp=null;rej(new Error('YouTube ne répond pas'))}},15000)}))}
+function ytId(u){u=String(u||'').trim();const m=u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/live\/|\/embed\/)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(u)?u:null)}
+function ytStart(u){const m=String(u).match(/[?&]t=(\d+)/);return m?+m[1]:0}
+function ytPlayer(url,{label,start=0,host}){let p=null,err=null,last=null,vol=0;
+ return{kind:'yt',label,
+  async start(){const id=ytId(url);if(!id){err='lien YouTube non reconnu';throw new Error(err)}await loadYT();host.innerHTML='<div></div>';
+   await new Promise(res=>{setTimeout(res,20000);p=new YT.Player(host.firstChild,{videoId:id,width:'100%',height:'100%',playerVars:{autoplay:1,start:Math.floor(start),playsinline:1,rel:0},
+    events:{onReady:()=>{try{p.unMute();p.setVolume(Math.round(vol*100));p.playVideo()}catch(e){}res()},onError:e=>{err='vidéo indisponible (code '+e.data+')';res()}}})})},
+  pump(){},
+  setVol(v){vol=v;try{if(p&&p.setVolume){p.setVolume(Math.round(v*100));if(p.isMuted())p.unMute()}}catch(e){}},
+  stop(){try{p&&p.destroy()}catch(e){}host.innerHTML=''},
+  health(){if(err)return{ok:false,why:err};if(!p||!p.getPlayerState)return{ok:false,why:'le lecteur YouTube ne s\'est pas chargé'};
+   try{if(p.isMuted())return{ok:false,why:'la vidéo est en silencieux'};const st=p.getPlayerState();
+    if(st!==1)return{ok:false,why:st===3?'la vidéo charge trop longtemps':'la vidéo ne joue pas'};
+    const t=p.getCurrentTime(),base=last==null?start:last;last=t;return t>base+.5?{ok:true}:{ok:false,why:'la vidéo est figée'}}catch(e){return{ok:false,why:'lecteur YouTube en erreur'}}}}}
+
+/* ---------- bibliothèque ---------- */
+let lib=store.get('lib',[]);
+const saveLib=()=>store.set('lib',lib);
+const toneItems=()=>TONES.map(t=>({id:'tone:'+t.id,type:'tone',tone:t.id,name:t.name}));
+const allItems=()=>toneItems().concat(lib);
+const getItem=id=>allItems().find(i=>i.id===id);
+const TYPEN={tone:'Sonnerie',radio:'Radio',yt:'YouTube',audio:'Podcast / lien audio',file:'Ma musique'};
+function makePlayer(it,host){if(!it)return tonePlayer('classique');
+ if(it.type==='tone')return tonePlayer(it.tone);
+ if(it.type==='file')return mediaPlayer(async()=>{const b=await fget(it.fileId);if(!b)throw new Error('fichier introuvable');return URL.createObjectURL(b)},{label:it.name,kind:'file'});
+ if(it.type==='yt')return ytPlayer(it.url,{label:it.name,start:it.start||0,host});
+ return mediaPlayer(async()=>it.url,{label:it.name,start:it.start||0,kind:it.type})}
+
+/* ---------- réveils ---------- */
+let alarms=store.get('alarms',null);
+if(!alarms){alarms=[{id:uid(),time:'07:00',label:'Semaine (exemple)',days:[1,2,3,4,5],enabled:false,mode:'fixed',source:'tone:aube',pool:[],vs:15,vm:90,ramp:60,snooze:9,insist:10,backup:'mecanique'}]}
+const saveAlarms=()=>store.set('alarms',alarms);
+const due={};
+function nextAt(a,from){const [h,m]=a.time.split(':').map(Number);const d=new Date(from);
+ for(let i=0;i<8;i++){const c=new Date(d.getFullYear(),d.getMonth(),d.getDate()+i,h,m,0,0);if(c.getTime()>from&&(!a.days.length||a.days.includes(c.getDay())))return c.getTime()}return null}
+function recompute(){const now=Date.now();for(const a of alarms)due[a.id]=a.enabled?nextAt(a,now):null}
+function daysTxt(d){const s=[...d].sort().join();if(!d.length)return'Une seule fois';if(d.length===7)return'Tous les jours';if(s==='1,2,3,4,5')return'En semaine';if(s==='0,6')return'Le week-end';
+ return[1,2,3,4,5,6,0].filter(x=>d.includes(x)).map(x=>DAYN[x]).join(' ')}
+function srcTxt(a){if(a.mode==='random')return'Au hasard parmi '+a.pool.filter(getItem).length+' sons';const it=getItem(a.source);return it?TYPEN[it.type]+' : '+it.name:'Son introuvable (secours utilisé)'}
+function renderAlarms(){const box=$('#alarms');
+ box.innerHTML=alarms.length?alarms.map(a=>`<div class="al ${a.enabled?'':'offa'}"><div class="row" style="margin:0"><div class="t">${esc(a.time)}</div>
+  <label class="sw" title="Activer"><input type="checkbox" data-tog="${a.id}" ${a.enabled?'checked':''} aria-label="Activer ${esc(a.label||a.time)}"><span></span></label></div>
+  <div><b>${esc(a.label||'Réveil')}</b></div><div class="meta">${esc(daysTxt(a.days))} · ${esc(srcTxt(a))}</div>
+  <div class="acts"><button class="btn small" data-edit="${a.id}">Modifier</button><button class="btn small" data-test="${a.id}">Essayer</button><button class="btn small danger" data-del="${a.id}">Supprimer</button></div></div>`).join('')
+  :'<p class="note">Aucun réveil. Créez-en un avec « Nouveau réveil ».</p>';renderNext()}
+function renderNext(){let best=null,ba=null;for(const a of alarms)if(due[a.id]&&(!best||due[a.id]<best)){best=due[a.id];ba=a}
+ if(!best){$('#next').textContent='Aucun réveil programmé';return}
+ const ms=best-Date.now(),h=Math.floor(ms/3600000),m=Math.ceil((ms%3600000)/60000),d=new Date(best);
+ const today=new Date(),tom=new Date(today.getFullYear(),today.getMonth(),today.getDate()+1);
+ const day=d.toDateString()===today.toDateString()?'aujourd\'hui':d.toDateString()===tom.toDateString()?'demain':DAYN[d.getDay()].toLowerCase();
+ $('#next').textContent=`Prochain réveil ${day} à ${ba.time} · dans ${h?h+' h ':''}${m} min`}
+$('#alarms').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.edit)openDlg(alarms.find(a=>a.id===b.dataset.edit));
+ if(b.dataset.test){unlock();ring(alarms.find(a=>a.id===b.dataset.test),{test:true})}
+ if(b.dataset.del&&b.dataset.sure){alarms=alarms.filter(a=>a.id!==b.dataset.del);saveAlarms();recompute();renderAlarms()}
+ else if(b.dataset.del){b.dataset.sure=1;b.textContent='Confirmer ?'}});
+$('#alarms').addEventListener('change',e=>{const id=e.target.dataset.tog;if(!id)return;const a=alarms.find(x=>x.id===id);a.enabled=e.target.checked;saveAlarms();recompute();renderAlarms()});
+
+/* ---------- sonnerie en cours, montée du volume, détection de silence ---------- */
+let R=null,snoozeAt=null;
+async function ring(a,{test=false,item=null}={}){if(R)stopRing();stopPreview();
+ if(!item){if(a.mode==='random'){const pool=a.pool.filter(getItem);let c=pool.filter(id=>id!==a.lastPick);if(!c.length)c=pool;
+   const id=c[Math.floor(Math.random()*c.length)];item=getItem(id);if(item&&!test){a.lastPick=id;saveAlarms()}}else item=getItem(a.source)}
+ const r={a,item,t0:Date.now(),fails:0,lastCheck:0,backup:null,main:null,insisted:false,err:null};R=r;
+ $('#ring').hidden=false;$('#rLbl').textContent=(test?'Essai · ':'')+(a.label||'Réveil');$('#rSnooze').textContent='Encore '+a.snooze+' min';
+ $('#rSrc').textContent=item?TYPEN[item.type]+' : '+item.name:'Son introuvable';$('#rSt').textContent='';
+ if(!item){backup('le son choisi n\'existe plus');return}
+ r.main=makePlayer(item,$('#ytRing'));r.main.setVol(a.vs/100);
+ try{await r.main.start()}catch(e){r.err=e&&e.message||'démarrage impossible'}
+ if(R!==r){r.main.stop();return}
+ if(r.err)backup(r.err)}
+function backup(why){const r=R;if(!r||r.backup)return;
+ r.backup=tonePlayer(r.a.backup||'mecanique');r.bt0=Date.now();r.backup.start().then(()=>r.backup.setVol(.5));
+ $('#rSt').textContent='Sonnerie de secours : '+why;}
+function stopRing(){if(!R)return;try{R.main&&R.main.stop()}catch(e){}try{R.backup&&R.backup.stop()}catch(e){}R=null;$('#ring').hidden=true}
+function ringTick(){const r=R;if(!r)return;const now=Date.now(),el=(now-r.t0)/1000,a=r.a;
+ const v=Math.min(1,(a.vs+(a.vm-a.vs)*Math.min(1,el/a.ramp))/100);
+ if(r.main&&!r.mainDead){r.main.setVol(v);r.main.pump()}$('#rMeter').style.width=Math.round(v*100)+'%';
+ if(r.backup){r.backup.pump();r.backup.setVol(Math.min(1,.5+(now-r.bt0)/40000))}
+ if(r.main&&!r.mainDead&&el>12&&now-r.lastCheck>5000){r.lastCheck=now;const h=r.main.health();r.fails=h.ok?0:r.fails+1;
+  if(r.fails>=2){r.mainDead=true;try{r.main.stop()}catch(e){}backup(h.why)}}
+ if(a.insist>0&&!r.insisted&&el>a.insist*60){r.insisted=true;if(!r.backup)backup('vous dormez encore ?')}}
+$('#rStop').onclick=()=>stopRing();
+$('#rSnooze').onclick=()=>{if(!R)return;snoozeAt={t:Date.now()+R.a.snooze*60000,a:R.a,item:R.item};stopRing();renderNext();
+ $('#next').textContent='Répétition à '+new Date(snoozeAt.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})};
+
+/* ---------- horloge et planificateur (minuterie en arrière-plan) ---------- */
+let lastSec=-1;
+function tick(){const now=Date.now(),d=new Date(now);
+ if(d.getSeconds()!==lastSec){lastSec=d.getSeconds();const t=pad(d.getHours())+':'+pad(d.getMinutes());
+  $('#clock').innerHTML=t+'<small>'+pad(d.getSeconds())+'</small>';$('#rClock').textContent=t;
+  $('#date').textContent=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  if(lastSec===0&&!snoozeAt)renderNext();
+  for(const a of alarms){const at=due[a.id];if(at&&now>=at){if(now-at<15*60000){unlock();ring(a)}
+   if(!a.days.length){a.enabled=false;saveAlarms()}due[a.id]=a.enabled?nextAt(a,now):null;renderAlarms()}}
+  if(snoozeAt&&now>=snoozeAt.t){const s=snoozeAt;snoozeAt=null;ring(s.a,{item:s.item});renderNext()}
+  pvTick()}
+ ringTick();if(PV)PV.pump()}
+try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),250)'],{type:'text/javascript'})));w.onmessage=tick;w.onerror=()=>setInterval(tick,250)}catch(e){setInterval(tick,250)}
+setInterval(tick,1000);
+
+/* ---------- activation (son autorisé + écran allumé) ---------- */
+let armed=false,wl=null;
+function unlock(){try{const c=ac();if(c.state!=='running')c.resume().catch(()=>{})}catch(e){}}
+async function lock(){try{if('wakeLock'in navigator&&document.visibilityState==='visible'&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;renderArm()})}}catch(e){}renderArm()}
+function renderArm(){const b=$('#armBtn'),ok=armed&&ctx&&ctx.state==='running';b.className='btn arm '+(ok?'on':'off');
+ b.textContent=ok?(wl?'Réveil actif · écran maintenu allumé':'Réveil actif · gardez l\'écran allumé'):'Activer le réveil (touchez ici)'}
+$('#armBtn').onclick=async()=>{armed=true;const c=ac();await c.resume().catch(()=>{});const o=c.createOscillator(),g=c.createGain();g.gain.value=.0001;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.1);lock()};
+document.addEventListener('pointerdown',unlock);
+document.addEventListener('visibilitychange',()=>{if(armed&&document.visibilityState==='visible'){unlock();lock()}});
+
+/* ---------- écoute d'essai ---------- */
+let PV=null,pvT=0,pvDone=false;
+async function preview(it){stopPreview();unlock();PV=makePlayer(it,$('#ytPrev'));pvT=Date.now();pvDone=false;
+ $('#player').hidden=false;$('#pvName').textContent=it.name;$('#pvMsg').className='hint';$('#pvMsg').textContent='Test en cours…';
+ const p=PV;p.setVol(.6);try{await p.start();if(PV===p)p.setVol(.6)}catch(e){if(PV===p){pvDone=true;$('#pvMsg').className='bad';$('#pvMsg').textContent='Ne fonctionne pas : '+(e.message||'démarrage impossible')}}}
+function pvTick(){if(!PV||pvDone||Date.now()-pvT<7000)return;pvDone=true;const h=PV.health();
+ $('#pvMsg').className=h.ok?'ok':'bad';$('#pvMsg').textContent=h.ok?'Ça marche : ce son peut vous réveiller.':'Ne fonctionne pas : '+h.why}
+function stopPreview(){if(PV){try{PV.stop()}catch(e){}PV=null}$('#player').hidden=true}
+$('#pvStop').onclick=stopPreview;
+
+/* ---------- onglets de la bibliothèque ---------- */
+let tab='tones',rbRes=[],rbMsg='';
+const CUR=[
+ ['France Inter','https://icecast.radiofrance.fr/franceinter-midfi.mp3','France · info, culture'],
+ ['franceinfo','https://icecast.radiofrance.fr/franceinfo-midfi.mp3','France · info en continu'],
+ ['France Culture','https://icecast.radiofrance.fr/franceculture-midfi.mp3','France · culture'],
+ ['France Musique','https://icecast.radiofrance.fr/francemusique-midfi.mp3','France · classique, jazz'],
+ ['FIP','https://icecast.radiofrance.fr/fip-midfi.mp3','France · éclectique'],
+ ['Mouv\'','https://icecast.radiofrance.fr/mouv-midfi.mp3','France · rap, urbain'],
+ ['Radio Paradise','https://stream.radioparadise.com/mp3-192','États-Unis · rock, éclectique'],
+ ['SomaFM Groove Salad','https://ice2.somafm.com/groovesalad-128-mp3','États-Unis · chill, ambient'],
+ ['SomaFM Drone Zone','https://ice2.somafm.com/dronezone-128-mp3','États-Unis · ambient calme'],
+ ['SomaFM Secret Agent','https://ice2.somafm.com/secretagent-128-mp3','États-Unis · lounge'],
+ ['KEXP','https://kexp-mp3-128.streamguys1.com/kexp128.mp3','États-Unis · indé']];
+function itemRow(it,rm){return`<div class="item"><div class="n">${esc(it.name)}<small>${esc(it.type==='tone'?'Fabriquée par la page, marche sans internet':it.type==='file'?'Fichier enregistré dans ce navigateur':(it.url||'')+(it.start?' · démarre à '+fmtS(it.start):''))}</small></div>
+ <button class="btn small" data-play="${esc(it.id)}">Écouter</button>${rm?`<button class="btn small danger" data-rm="${esc(it.id)}">Retirer</button>`:''}</div>`}
+function fmtS(s){return Math.floor(s/60)+':'+pad(Math.floor(s%60))}
+function parseS(v){v=String(v||'').trim();if(!v)return 0;const p=v.split(':').map(Number);if(p.some(isNaN))return 0;return p.reduce((a,b)=>a*60+b,0)}
+function renderTab(){document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));const B=$('#tabBody');
+ if(tab==='tones')B.innerHTML='<p class="note">12 sonneries gratuites et libres de droits, créées directement par la page : elles marchent même sans internet.</p><div class="list">'+toneItems().map(i=>itemRow(i)).join('')+'</div>';
+ if(tab==='radios'){const mine=lib.filter(i=>i.type==='radio');
+  B.innerHTML=`<h3 style="margin-bottom:8px">Mes radios (${mine.length})</h3><div class="list">${mine.map(i=>itemRow(i,1)).join('')||'<p class="note">Ajoutez une radio ci-dessous ou collez son lien.</p>'}</div>
+  <h3 style="margin:22px 0 8px">Trouver une radio</h3>
+  <form class="form" id="rbForm"><input id="rbQ" placeholder="Nom de radio, ville ou style (ex. Mosaïque, jazz)"><button class="btn primary">Chercher</button></form>
+  <div class="form"><button class="btn small" data-rb="TN">Tunisie</button><button class="btn small" data-rb="FR">France</button><button class="btn small" data-rb="MA">Maroc</button><button class="btn small" data-rb="DZ">Algérie</button><button class="btn small" data-rb="BE">Belgique</button><button class="btn small" data-rb="CA">Canada</button><button class="btn small" data-rb="top">Les plus écoutées au monde</button><button class="btn small" data-rb="cur">Suggestions</button></div>
+  <p class="note">${esc(rbMsg||'Suggestions de départ. L\'annuaire libre Radio Browser donne accès à plus de 40 000 radios : testez avec « Écouter » avant d\'ajouter.')}</p>
+  <div class="list">${rbRes.map((r,i)=>`<div class="item"><div class="n">${esc(r.name)}<small>${esc(r.info)}</small></div><button class="btn small" data-rbp="${i}">Écouter</button><button class="btn small" data-rba="${i}">${lib.some(x=>x.url===r.url)?'Ajoutée':'Ajouter'}</button></div>`).join('')}</div>
+  <h3 style="margin:22px 0 8px">Ajouter avec un lien</h3>
+  <form class="form" id="rLink"><input id="rlN" placeholder="Nom de la radio" required><input id="rlU" placeholder="Lien du flux (https://…mp3, …aac, …/stream)" required><button class="btn">Ajouter</button></form>
+  <p class="note">Il faut le lien du flux audio lui-même, pas la page du site de la radio.</p>`}
+ if(tab==='yt'){const mine=lib.filter(i=>i.type==='yt'||i.type==='audio');
+  B.innerHTML=`<form class="form" id="ytForm"><input id="yN" placeholder="Nom (ex. Podcast du matin)"><input id="yU" placeholder="Lien YouTube ou lien d'un épisode de podcast (.mp3)" required><input id="yS" placeholder="Démarrer à (mm:ss)" style="flex:0 1 170px"><button class="btn primary">Ajouter</button></form>
+  <p class="note">YouTube : collez le lien de la vidéo, réglez la minute de départ. Podcast : collez le lien direct du fichier audio de l'épisode.</p>
+  <div class="list">${mine.map(i=>itemRow(i,1)).join('')||'<p class="note">Rien pour l\'instant.</p>'}</div>`}
+ if(tab==='files'){const mine=lib.filter(i=>i.type==='file');
+  B.innerHTML=`<div class="form"><label class="btn primary" style="display:inline-flex;align-items:center">Ajouter des musiques<input type="file" id="fUp" accept="audio/*" multiple hidden></label></div>
+  <p class="note">Les fichiers restent dans ce navigateur, sur cet appareil.</p><div class="list">${mine.map(i=>itemRow(i,1)).join('')||'<p class="note">Aucune musique ajoutée.</p>'}</div>`;
+  $('#fUp').onchange=async e=>{for(const f of e.target.files){const id=uid();try{await fput(id,f);lib.push({id:'u:'+id,type:'file',fileId:id,name:f.name.replace(/\.[^.]+$/,'')})}catch(err){alert2('Impossible d\'enregistrer '+f.name)}}saveLib();renderTab()}}}
+function alert2(m){rbMsg=m;renderTab()}
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;renderTab()}};
+function curRes(){rbRes=CUR.map(([name,url,info])=>({name,url,info}));rbMsg=''}
+const RB=['https://de2.api.radio-browser.info','https://at1.api.radio-browser.info','https://nl1.api.radio-browser.info','https://fi1.api.radio-browser.info','https://de1.api.radio-browser.info','https://all.api.radio-browser.info'];
+async function rb(path){for(const h of RB){const ab=new AbortController(),to=setTimeout(()=>ab.abort(),7000);
+ try{const r=await fetch(h+path,{signal:ab.signal});if(r.ok){const j=await r.json();if(Array.isArray(j))return j}}catch(e){}finally{clearTimeout(to)}}throw new Error('annuaire injoignable')}
+async function rbLoad(path,label){rbMsg='Recherche…';renderTab();
+ try{const js=await rb(path);const https=location.protocol==='https:';
+  rbRes=js.filter(s=>!s.hls&&s.url_resolved&&(!https||s.url_resolved.startsWith('https'))).slice(0,80)
+   .map(s=>({name:s.name.trim(),url:s.url_resolved,info:[s.country,(s.tags||'').split(',').slice(0,3).join(', '),s.bitrate?s.bitrate+' kbit/s':''].filter(Boolean).join(' · ')}));
+  rbMsg=rbRes.length?rbRes.length+' radios · '+label+'. Testez avec « Écouter » : certaines peuvent être hors ligne.':'Aucune radio trouvée pour '+label+'.'}
+ catch(e){rbMsg='L\'annuaire de radios ne répond pas. Si vous regardez la page dans l\'aperçu de Claude, la recherche y est bloquée : téléchargez le fichier et ouvrez-le dans Chrome ou Safari. Sinon, vérifiez internet ou ajoutez la radio avec son lien.'}renderTab()}
+$('#tabBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.play)preview(getItem(b.dataset.play));
+ if(b.dataset.rm){const it=getItem(b.dataset.rm);lib=lib.filter(x=>x.id!==it.id);if(it.type==='file')fdel(it.fileId).catch(()=>{});saveLib();renderTab();renderAlarms()}
+ if(b.dataset.rbp)preview({type:'radio',...rbRes[b.dataset.rbp]});
+ if(b.dataset.rba){const r=rbRes[b.dataset.rba];if(!lib.some(x=>x.url===r.url)){lib.push({id:'u:'+uid(),type:'radio',name:r.name,url:r.url});saveLib()}renderTab()}
+ if(b.dataset.rb){const c=b.dataset.rb;if(c==='cur'){curRes();renderTab()}else if(c==='top')rbLoad('/json/stations/topclick/100','les plus écoutées');
+  else rbLoad('/json/stations/search?countrycode='+c+'&hidebroken=true&order=clickcount&reverse=true&limit=150',b.textContent)}});
+$('#tabBody').addEventListener('submit',e=>{e.preventDefault();const f=e.target;
+ if(f.id==='rbForm'){const q=$('#rbQ').value.trim();if(q)rbLoad('/json/stations/search?name='+encodeURIComponent(q)+'&hidebroken=true&order=clickcount&reverse=true&limit=80','« '+q+' »')}
+ if(f.id==='rLink'){lib.push({id:'u:'+uid(),type:'radio',name:$('#rlN').value.trim(),url:$('#rlU').value.trim()});saveLib();renderTab()}
+ if(f.id==='ytForm'){const u=$('#yU').value.trim(),y=!!ytId(u)&&/youtu/.test(u);
+  const st=$('#yS').value.trim()?parseS($('#yS').value):(y?ytStart(u):0);
+  lib.push({id:'u:'+uid(),type:y?'yt':'audio',name:$('#yN').value.trim()||(y?'Vidéo YouTube':'Podcast'),url:u,start:st});saveLib();renderTab()}});
+
+/* ---------- fenêtre de réglage d'un réveil ---------- */
+let editing=null;
+$('#fDays').innerHTML=[1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" value="${d}" aria-label="${DAYN[d]}"><span>${DAYN[d][0]}</span></label>`).join('');
+$('#fBackup').innerHTML=TONES.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
+function groups(){const g={};for(const it of allItems())(g[it.type]=g[it.type]||[]).push(it);return g}
+function openDlg(a){editing=a||null;a=a||{time:'07:00',label:'',days:[],mode:'fixed',source:'tone:aube',pool:[],vs:15,vm:90,ramp:60,snooze:9,insist:10,backup:'mecanique'};
+ $('#dTitle').textContent=editing?'Modifier le réveil':'Nouveau réveil';$('#fTime').value=a.time;$('#fLabel').value=a.label;
+ document.querySelectorAll('#fDays input').forEach(i=>i.checked=a.days.includes(+i.value));
+ document.querySelectorAll('[name=mode]').forEach(i=>i.checked=i.value===a.mode);
+ const g=groups();
+ $('#fSource').innerHTML=Object.keys(g).map(t=>`<optgroup label="${TYPEN[t]}">${g[t].map(i=>`<option value="${esc(i.id)}">${esc(i.name)}</option>`).join('')}</optgroup>`).join('');
+ $('#fSource').value=getItem(a.source)?a.source:'tone:aube';
+ $('#fPool').innerHTML='<div class="hint">Cochez les sons parmi lesquels tirer au sort chaque matin.</div>'+Object.keys(g).map(t=>`<b>${TYPEN[t]}</b>`+g[t].map(i=>`<div class="prow"><label><input type="checkbox" value="${esc(i.id)}" ${a.pool.includes(i.id)?'checked':''}> ${esc(i.name)}</label><button type="button" class="btn small" data-pl="${esc(i.id)}">Écouter</button></div>`).join('')).join('');
+ $('#fPool').hidden=true;poolUI();$('#form').append($('#player'));
+ $('#fVs').value=a.vs;$('#fVm').value=a.vm;$('#fRamp').value=a.ramp;$('#fSnooze').value=a.snooze;$('#fInsist').value=a.insist;$('#fBackup').value=a.backup;
+ $('#fErr').textContent='';modeUI();volUI();$('#dlg').showModal()}
+function modeUI(){const r=document.querySelector('[name=mode]:checked').value==='random';$('#fFixed').hidden=r;$('#fRand').hidden=!r}
+function poolUI(){const n=document.querySelectorAll('#fPool input:checked').length,open=!$('#fPool').hidden;
+ $('#fPoolBtn').textContent=(open?'Fermer la liste':'Choisir les sons')+' · '+n+' choisi'+(n>1?'s':'')+(open?' ▴':' ▾');$('#fPoolBtn').setAttribute('aria-expanded',open)}
+$('#fPoolBtn').onclick=()=>{$('#fPool').hidden=!$('#fPool').hidden;poolUI()};
+$('#fPool').addEventListener('change',poolUI);
+$('#fPool').addEventListener('click',e=>{const b=e.target.closest('[data-pl]');if(b)preview(getItem(b.dataset.pl))});
+$('#fListen').onclick=()=>{const it=getItem($('#fSource').value);if(it)preview(it)};
+$('#fBListen').onclick=()=>preview(getItem('tone:'+$('#fBackup').value));
+$('#dlg').addEventListener('close',()=>{stopPreview();document.body.append($('#player'))});
+function volUI(){$('#vS').textContent=$('#fVs').value+' %';$('#vM').textContent=$('#fVm').value+' %'}
+document.querySelectorAll('[name=mode]').forEach(i=>i.onchange=modeUI);$('#fVs').oninput=volUI;$('#fVm').oninput=volUI;
+function readForm(){const a={id:editing?editing.id:uid(),time:$('#fTime').value,label:$('#fLabel').value.trim(),
+ days:[...document.querySelectorAll('#fDays input:checked')].map(i=>+i.value),mode:document.querySelector('[name=mode]:checked').value,
+ source:$('#fSource').value,pool:[...document.querySelectorAll('#fPool input:checked')].map(i=>i.value),
+ vs:+$('#fVs').value,vm:Math.max(+$('#fVm').value,+$('#fVs').value),ramp:+$('#fRamp').value,snooze:+$('#fSnooze').value,insist:+$('#fInsist').value,
+ backup:$('#fBackup').value,enabled:true,lastPick:editing?editing.lastPick:null};
+ if(!a.time)return'Choisissez une heure.';if(a.mode==='random'&&a.pool.length<1)return'Cochez au moins un son pour le mode hasard.';return a}
+$('#form').onsubmit=e=>{e.preventDefault();const a=readForm();if(typeof a==='string'){$('#fErr').textContent=a;return}
+ if(editing)alarms[alarms.indexOf(editing)]=a;else alarms.push(a);alarms.sort((x,y)=>x.time.localeCompare(y.time));saveAlarms();recompute();renderAlarms();$('#dlg').close()};
+$('#fCancel').onclick=()=>$('#dlg').close();
+$('#fTest').onclick=()=>{const a=readForm();if(typeof a==='string'){$('#fErr').textContent=a;return}unlock();$('#dlg').close();ring(a,{test:true})};
+$('#addAlarm').onclick=()=>openDlg(null);
+
+curRes();recompute();renderAlarms();renderTab();renderArm();tick();
+}
+</script>
+</body>
+</html>
