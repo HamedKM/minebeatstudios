@@ -67,6 +67,9 @@ input[type=range]{padding:0;min-height:30px;accent-color:var(--acc)}
 dialog .player{position:sticky;left:auto;right:auto;bottom:0;margin:0;max-width:none;box-shadow:0 -6px 20px #0002}
 .ok{color:var(--ok)}.bad{color:var(--bad)}
 .ring{position:fixed;inset:0;z-index:10;background:linear-gradient(180deg,#2a1d33,#7a3b3a 70%,#f08a55);color:#fff5ea;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;overflow:auto}
+.night{position:fixed;inset:0;z-index:8;background:#000;cursor:none}.night[hidden]{display:none}
+.nbox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;color:#a10000;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nt{font-size:clamp(56px,16vw,120px);font-weight:200;line-height:1}.nd{font-size:16px;margin-top:6px;opacity:.8}.nw{font-size:14px;margin-top:14px;color:#c00000}
 .dawn{position:fixed;inset:0;z-index:9;background:#000;color:#ffd9b8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;transition:background 1s linear}
 .dawn[hidden]{display:none}.dawn .clock{font-size:clamp(64px,18vw,170px)}.dawn .lbl{font-size:20px;font-weight:600}
 .dawn .btn{background:transparent;color:inherit;border-color:currentColor}
@@ -143,8 +146,12 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
   </div>
 </section>
 
-<p class="note" style="text-align:center;padding-bottom:24px">Version 10 · 3 décembre, 01 h 00</p>
+<p class="note" style="text-align:center;padding-bottom:24px">Version 11 · 3 décembre, 01 h 05</p>
 <div id="ytPrev" hidden></div>
+
+<div class="night" id="night" hidden>
+  <div class="nbox" id="nBox"><div class="nt" id="nT">--:--</div><div class="nd" id="nD"></div><div class="nw" id="nW" hidden>Réveil non activé : touchez l'écran</div></div>
+</div>
 
 <div class="dawn" id="dawn" hidden>
   <div class="clock" id="dawnT">--:--</div>
@@ -454,6 +461,7 @@ function tick(){const now=Date.now(),d=new Date(now);
   $('#clock').innerHTML=t+'<small>'+pad(d.getSeconds())+'</small>';$('#rClock').textContent=t;
   $('#date').textContent=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   if(lastSec===0&&!snoozeAt)renderNext();
+  nightTick(now,d);
   for(const a of alarms){const at=due[a.id];
    if(at&&a.light>0&&a.lightWhen!=='with'&&!R&&lightDone[a.id]!==at&&now<at&&now>=at-a.light*60000)startLight(a,at);
    if(at&&now>=at){if(now-at<15*60000){unlock();ring(a)}
@@ -473,6 +481,16 @@ function renderArm(){const b=$('#armBtn'),ok=armed&&ctx&&ctx.state==='running';b
 $('#armBtn').onclick=async()=>{armed=true;const c=ac();await c.resume().catch(()=>{});const o=c.createOscillator(),g=c.createGain();g.gain.value=.0001;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.1);lock();
  if(/Android/i.test(navigator.userAgent)&&alarms.some(a=>a.enabled&&a.light>0&&a.torch)&&navigator.mediaDevices)navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(s=>s.getTracks().forEach(t=>t.stop())).catch(()=>{})};
 document.addEventListener('pointerdown',unlock);
+/* ---------- mode nuit : écran noir après 30 s sans toucher ---------- */
+let lastAct=Date.now();
+for(const ev of['pointerdown','keydown','touchstart','wheel','scroll'])addEventListener(ev,()=>{lastAct=Date.now()},{passive:true,capture:true});
+function nightTick(now,d){const n=$('#night');
+ if(n.hidden){if(now-lastAct>30000&&!$('#dlg').open&&!R&&!LT&&alarms.some(a=>a.enabled)){n.hidden=false;nightMove()}}
+ if(n.hidden)return;if(R||LT){n.hidden=true;return}
+ $('#nT').textContent=pad(d.getHours())+':'+pad(d.getMinutes());$('#nD').textContent=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+ $('#nW').hidden=!!(armed&&ctx&&ctx.state==='running');if(d.getSeconds()===0&&d.getMinutes()%5===0)nightMove()}
+function nightMove(){const b=$('#nBox');b.style.left=(40+Math.random()*20)+'%';b.style.top=(38+Math.random()*24)+'%'}
+$('#night').addEventListener('pointerdown',()=>{$('#night').hidden=true;lastAct=Date.now();if(!(armed&&ctx&&ctx.state==='running'))$('#armBtn').click()});
 document.addEventListener('visibilitychange',()=>{if(armed&&document.visibilityState==='visible'){unlock();lock()}});
 
 /* ---------- écoute d'essai ---------- */
