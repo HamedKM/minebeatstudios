@@ -143,7 +143,7 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
   </div>
 </section>
 
-<p class="note" style="text-align:center;padding-bottom:24px">Version 8 · 3 décembre, 00 h 50</p>
+<p class="note" style="text-align:center;padding-bottom:24px">Version 9 · 3 décembre, 00 h 55</p>
 <div id="ytPrev" hidden></div>
 
 <div class="dawn" id="dawn" hidden>
@@ -585,7 +585,8 @@ function openDlg(a){editing=a||null;D=draft(a);a=a||{time:'07:00',label:'',days:
 function volUI(){const c=D&&D.volMode==='const';$('#vS').textContent=$('#fVs').value+' %';$('#vM').textContent=$('#fVm').value+' %';
  $('#wVs').hidden=c;$('#wRamp').hidden=c;$('#vMl').textContent=c?'Niveau':'Volume final';
  document.querySelectorAll('#fVMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(c?'const':'ramp')))}
-$('#fVs').oninput=()=>{vpSlider='vs';volUI();if(VP)VP.setVol(vpLevel())};$('#fVm').oninput=()=>{vpSlider='vm';volUI();if(VP)VP.setVol(vpLevel())};
+for(const[id,k]of[['#fVs','vs'],['#fVm','vm']]){const el=$(id),f=()=>{vpSlider=k;volUI();if(VP)VP.setVol(vpLevel())};
+ el.addEventListener('input',f);el.addEventListener('pointerdown',f);el.addEventListener('touchstart',f,{passive:true});el.addEventListener('focus',f)}
 $('#form').addEventListener('keydown',e=>{const k=e.target.dataset&&e.target.dataset.enter;if(e.key==='Enter'&&k){e.preventDefault();const t=$('#'+k);if(t)t.click()}});
 $('#dlg').addEventListener('change',e=>{const i=e.target;
  if(i.name==='tsel'){i.checked?D.pool.add(i.value):D.pool.delete(i.value);tHint()}});
