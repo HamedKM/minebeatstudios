@@ -77,6 +77,11 @@ dialog .player{position:sticky;left:auto;right:auto;bottom:0;margin:0;max-width:
 .ring .src{opacity:.85}.ring .st{min-height:1.5em;font-weight:600;color:#ffe2a8}
 .meter{width:min(320px,80vw);height:8px;border-radius:9px;background:#ffffff30;overflow:hidden}.meter i{display:block;height:100%;width:0;background:#fff5ea}
 .ring .yt{width:min(420px,90vw);aspect-ratio:16/9}
+.prow .pvhost{flex-basis:100%;max-width:360px;aspect-ratio:16/9}.prow .pvhost:empty,.vph:empty{display:none}.vph{max-width:360px;aspect-ratio:16/9}
+.prow.sel{background:color-mix(in srgb,var(--acc) 10%,transparent);border-radius:10px;padding-inline:6px}
+.btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.pvst{font-weight:600}.pvst:empty{display:none}
+.dlg h2:focus{outline:none}
+@media(max-width:600px){.prow.pk label{flex-basis:100%}.prow.pk{padding-bottom:8px}}
 .tvv{width:100%;height:100%;background:#000;border-radius:12px;display:block}.ring .yt:empty{display:none}
 .ring .big{font:inherit;cursor:pointer;font-size:22px;padding:18px 34px;border-radius:18px;background:#fff5ea;color:#2a1d33;border:0;font-weight:700}
 .ring .btn{background:#ffffff22;color:#fff;border-color:#ffffff55}
@@ -136,11 +141,7 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
   </div>
 </section>
 
-<div class="player" id="player" hidden>
-  <div class="n"><b id="pvName"></b><div id="pvMsg" class="hint">Test en cours…</div></div>
-  <button class="btn small" id="pvStop">Arrêter</button>
-  <div class="yt" id="ytPrev"></div>
-</div>
+<div id="ytPrev" hidden></div>
 
 <div class="dawn" id="dawn" hidden>
   <div class="clock" id="dawnT">--:--</div>
@@ -161,7 +162,7 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
 
 <dialog id="dlg">
   <form class="dlg" id="form">
-    <h2 id="dTitle">Nouveau réveil</h2>
+    <h2 id="dTitle" tabindex="-1" autofocus>Nouveau réveil</h2>
     <div class="two">
       <label class="f"><span>Heure</span><input type="time" id="fTime" required></label>
       <label class="f"><span>Nom</span><input id="fLabel" placeholder="Ex. Travail"></label>
@@ -208,14 +209,21 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
     </div>
     <div class="f"><span>Volume</span>
       <div class="seg sub" id="fVMode"><button type="button" data-v="ramp">Monte progressivement</button><button type="button" data-v="const">Niveau constant</button></div>
+      <label class="opt"><input type="checkbox" id="fVPrev"> Pré-écouter le volume</label>
+      <div class="yt vph" id="vpHost"></div>
+      <div class="hint" id="vpHint" hidden>Bougez les curseurs pour entendre le niveau. Sur iPhone, seul le volume des sonneries intégrées peut changer ici.</div>
     </div>
     <div class="two">
       <label class="f" id="wVs"><span>Volume de départ <b id="vS"></b></span><input type="range" id="fVs" min="5" max="100" step="5"></label>
       <label class="f"><span><span id="vMl">Volume final</span> <b id="vM"></b></span><input type="range" id="fVm" min="10" max="100" step="5"></label>
     </div>
-    <div class="f"><span>Lumière</span>
-      <select id="fLight"><option value="0">Pas de lumière</option><option value="1">Monte en 1 minute</option><option value="2">Monte en 2 minutes</option><option value="3">Monte en 3 minutes</option><option value="4">Monte en 4 minutes</option><option value="5">Monte en 5 minutes</option></select>
-      <div class="hint">L'écran s'éclaire doucement, du rouge au blanc, avant l'heure du réveil. Sur Android, la lampe torche s'allume aussi. Sur iPhone, une page web ne peut pas allumer la torche.</div>
+    <div class="f"><span>Allumer la lumière de l'écran progressivement</span>
+      <select id="fLight" aria-label="Durée de la lumière"><option value="0">Non</option><option value="1">Oui, en 1 minute</option><option value="2">Oui, en 2 minutes</option><option value="3">Oui, en 3 minutes</option><option value="4">Oui, en 4 minutes</option><option value="5">Oui, en 5 minutes</option></select>
+      <div id="wLight">
+        <div class="seg sub" id="fLWhen"><button type="button" data-w="before"></button><button type="button" data-w="with"></button></div>
+        <label class="opt"><input type="checkbox" id="fTorch"> Allumer aussi la lampe torche (Android seulement)</label>
+        <div class="hint">L'écran passe doucement du noir au rouge, puis au blanc. La lampe torche demande l'accès à l'appareil photo : c'est le seul moyen pour une page web de l'allumer. Elle ne marche pas sur iPhone.</div>
+      </div>
     </div>
     <div class="two">
       <label class="f" id="wRamp"><span>Montée du volume</span><select id="fRamp"><option value="15">15 secondes</option><option value="30">30 secondes</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select></label>
@@ -390,7 +398,8 @@ async function ring(a,{test=false,item=null}={}){if(R)stopRing();stopPreview();
  if(!item){if(a.mode==='random'){const pool=a.pool.filter(getItem);let c=pool.filter(id=>id!==a.lastPick);if(!c.length)c=pool;
    const id=c[Math.floor(Math.random()*c.length)];item=getItem(id);if(item&&!test){a.lastPick=id;saveAlarms()}}else item=getItem(a.source)}
  const r={a,item,t0:Date.now(),fails:0,lastCheck:0,backup:null,main:null,insisted:false,err:null};R=r;
- $('#ring').hidden=false;$('#ring').classList.toggle('bright',a.light>0);$('#rLbl').textContent=(test?'Essai · ':'')+(a.label||'Réveil');$('#rSnooze').textContent='Encore '+a.snooze+' min';
+ $('#ring').hidden=false;$('#ring').style.background='';$('#ring').classList.remove('bright');
+ if(a.light>0&&a.lightWhen==='with')startLight(a,Date.now()+(test?10000:a.light*60000));$('#rLbl').textContent=(test?'Essai · ':'')+(a.label||'Réveil');$('#rSnooze').textContent='Encore '+a.snooze+' min';
  $('#rSrc').textContent=item?TYPEN[item.type]+' : '+item.name:'Son introuvable';$('#rSt').textContent='';
  if(!item){backup('le son choisi n\'existe plus');return}
  r.main=makePlayer(item,$('#ytRing'));r.main.setVol(a.vs/100);
@@ -408,14 +417,15 @@ function startLight(a,end){stopLight();LT={a,start:Date.now(),end,torch:null,tor
  $('#dawnL').textContent='Réveil à '+new Date(end).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});lock();lightTick()}
 function lightTick(){const l=LT;if(!l)return;const p=Math.max(0,Math.min(1,(Date.now()-l.start)/Math.max(1,l.end-l.start)));
  const d=$('#dawn');d.style.background=dawnColor(p);d.style.color=p>.7?'#4a2a14':'#ffd9b8';$('#dawnT').textContent=$('#rClock').textContent;
- if(p>.35&&!l.torchTried){l.torchTried=true;torchOn(l)}}
+ if(p>.35&&!l.torchTried){l.torchTried=true;if(l.a.torch&&/Android/i.test(navigator.userAgent))torchOn(l)}
+ const rg=$('#ring');if(!rg.hidden){rg.style.background=dawnColor(p);rg.classList.toggle('bright',p>.7)}}
 async function torchOn(l){try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
  const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const t=s.getVideoTracks()[0];
  const cap=t.getCapabilities?t.getCapabilities():{};if(!cap.torch||LT!==l){s.getTracks().forEach(x=>x.stop());return}
  await t.applyConstraints({advanced:[{torch:true}]});l.torch=s}catch(e){}}
 function stopLight(){if(LT&&LT.torch)LT.torch.getTracks().forEach(t=>t.stop());LT=null;$('#dawn').hidden=true}
 $('#dawnOff').onclick=stopLight;
-function testAlarm(a){unlock();clearTimeout(testT);if(a.light>0){startLight(a,Date.now()+10000);testT=setTimeout(()=>ring(a,{test:true}),10000)}else ring(a,{test:true})}
+function testAlarm(a){unlock();clearTimeout(testT);if(a.light>0&&a.lightWhen!=='with'){startLight(a,Date.now()+10000);testT=setTimeout(()=>ring(a,{test:true}),10000)}else ring(a,{test:true})}
 function stopRing(){stopLight();clearTimeout(testT);if(!R)return;try{R.main&&R.main.stop()}catch(e){}try{R.backup&&R.backup.stop()}catch(e){}R=null;$('#ring').hidden=true}
 function ringTick(){const r=R;if(!r)return;const now=Date.now(),el=(now-r.t0)/1000,a=r.a;
  const v=a.volMode==='const'?a.vm/100:Math.min(1,(a.vs+(a.vm-a.vs)*Math.min(1,el/a.ramp))/100);
@@ -436,12 +446,12 @@ function tick(){const now=Date.now(),d=new Date(now);
   $('#date').textContent=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   if(lastSec===0&&!snoozeAt)renderNext();
   for(const a of alarms){const at=due[a.id];
-   if(at&&a.light>0&&!R&&lightDone[a.id]!==at&&now<at&&now>=at-a.light*60000)startLight(a,at);
+   if(at&&a.light>0&&a.lightWhen!=='with'&&!R&&lightDone[a.id]!==at&&now<at&&now>=at-a.light*60000)startLight(a,at);
    if(at&&now>=at){if(now-at<15*60000){unlock();ring(a)}
    if(!a.days.length){a.enabled=false;saveAlarms()}due[a.id]=a.enabled?nextAt(a,now):null;renderAlarms()}}
   if(snoozeAt&&now>=snoozeAt.t){const s=snoozeAt;snoozeAt=null;ring(s.a,{item:s.item});renderNext()}
   pvTick()}
- ringTick();lightTick();if(PV)PV.pump()}
+ ringTick();lightTick();if(PV)PV.pump();if(VP)VP.pump()}
 try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),250)'],{type:'text/javascript'})));w.onmessage=tick;w.onerror=()=>setInterval(tick,250)}catch(e){setInterval(tick,250)}
 setInterval(tick,1000);
 
@@ -452,19 +462,29 @@ async function lock(){try{if('wakeLock'in navigator&&document.visibilityState===
 function renderArm(){const b=$('#armBtn'),ok=armed&&ctx&&ctx.state==='running';b.className='btn arm '+(ok?'on':'off');
  b.textContent=ok?(wl?'Réveil actif · écran maintenu allumé':'Réveil actif · gardez l\'écran allumé'):'Activer le réveil (touchez ici)'}
 $('#armBtn').onclick=async()=>{armed=true;const c=ac();await c.resume().catch(()=>{});const o=c.createOscillator(),g=c.createGain();g.gain.value=.0001;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.1);lock();
- if(/Android/i.test(navigator.userAgent)&&alarms.some(a=>a.enabled&&a.light>0)&&navigator.mediaDevices)navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(s=>s.getTracks().forEach(t=>t.stop())).catch(()=>{})};
+ if(/Android/i.test(navigator.userAgent)&&alarms.some(a=>a.enabled&&a.light>0&&a.torch)&&navigator.mediaDevices)navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(s=>s.getTracks().forEach(t=>t.stop())).catch(()=>{})};
 document.addEventListener('pointerdown',unlock);
 document.addEventListener('visibilitychange',()=>{if(armed&&document.visibilityState==='visible'){unlock();lock()}});
 
 /* ---------- écoute d'essai ---------- */
-let PV=null,pvT=0,pvDone=false;
-async function preview(it){stopPreview();unlock();PV=makePlayer(it,$('#ytPrev'));pvT=Date.now();pvDone=false;
- $('#player').hidden=false;$('#pvName').textContent=it.name;$('#pvMsg').className='hint';$('#pvMsg').textContent='Test en cours…';
- const p=PV;p.setVol(.6);try{await p.start();if(PV===p)p.setVol(.6)}catch(e){if(PV===p){pvDone=true;$('#pvMsg').className='bad';$('#pvMsg').textContent='Ne fonctionne pas : '+(e.message||'démarrage impossible')}}}
-function pvTick(){if(!PV||pvDone||Date.now()-pvT<7000)return;pvDone=true;const h=PV.health();
- $('#pvMsg').className=h.ok?'ok':'bad';$('#pvMsg').textContent=h.ok?'Ça marche : ce son peut vous réveiller.':'Ne fonctionne pas : '+h.why}
-function stopPreview(){if(PV){try{PV.stop()}catch(e){}PV=null}$('#player').hidden=true}
-$('#pvStop').onclick=stopPreview;
+let PV=null,pvT=0,pvDone=false,pvBtn=null;
+async function preview(it,btn){const same=btn&&pvBtn===btn;stopPreview();if(same||!it)return;vpStop();unlock();
+ const r=btn&&btn.closest('.prow'),host=(r&&r.querySelector('.pvhost'))||$('#ytPrev');
+ const p=makePlayer(it,host);PV=p;pvT=Date.now();pvDone=false;pvBtn=btn||null;
+ if(btn){btn.dataset.lbl=btn.textContent;btn.textContent='Arrêter';btn.classList.add('on')}pvStatus('','');
+ p.setVol(.6);try{await p.start();if(PV===p)p.setVol(.6)}catch(e){if(PV===p){pvDone=true;pvStatus('Ne fonctionne pas : '+(e.message||'démarrage impossible'),'bad')}}}
+function pvStatus(t,c){const r=pvBtn&&pvBtn.closest('.prow'),st=r&&r.querySelector('.pvst');if(st){st.textContent=t;st.className='pvst '+c}}
+function pvTick(){if(!PV||pvDone||Date.now()-pvT<7000)return;pvDone=true;const h=PV.health();pvStatus(h.ok?'Ça marche':'Ne fonctionne pas : '+h.why,h.ok?'ok':'bad')}
+function stopPreview(){if(PV){try{PV.stop()}catch(e){}PV=null}if(pvBtn){pvBtn.textContent=pvBtn.dataset.lbl||'Écouter';pvBtn.classList.remove('on')}pvBtn=null}
+/* pré-écoute du volume */
+let VP=null,vpSlider='vm';
+function vpItem(){if(D.kind==='tone')return getItem(D.toneMode==='random'?([...D.pool].find(getItem)||'tone:classique'):D.toneFixed);return getItem(D[D.kind])}
+function vpLevel(){return(D.volMode!=='const'&&vpSlider==='vs'?+$('#fVs').value:+$('#fVm').value)/100}
+async function vpStart(){stopPreview();if(VP){try{VP.stop()}catch(e){}VP=null}const it=vpItem();if(!it){$('#fVPrev').checked=false;$('#fErr').textContent='Choisissez d\'abord un son.';return}
+ unlock();const p=makePlayer(it,$('#vpHost'));VP=p;$('#vpHint').hidden=false;p.setVol(vpLevel());
+ try{await p.start();if(VP===p)p.setVol(vpLevel())}catch(e){if(VP===p){$('#fErr').textContent='Pré-écoute impossible : '+(e.message||'');vpStop()}}}
+function vpStop(){if(VP){try{VP.stop()}catch(e){}VP=null}const c=$('#fVPrev');if(c)c.checked=false;const h=$('#vpHint');if(h)h.hidden=true}
+$('#fVPrev').onchange=e=>{e.target.checked?vpStart():vpStop()};
 
 /* ---------- radios proposées et annuaire Radio Browser ---------- */
 let rbRes=[],rbMsg='';
@@ -477,10 +497,10 @@ async function rbLoad(path,label){rbMsg='Recherche…';rbRes=[];renderRb();
  try{const js=await rb(path);const https=location.protocol==='https:';
   rbRes=js.filter(s=>!s.hls&&s.url_resolved&&(!https||s.url_resolved.startsWith('https'))).slice(0,80)
    .map(s=>({name:s.name.trim(),url:s.url_resolved,info:[s.country,(s.tags||'').split(',').slice(0,3).join(', '),s.bitrate?s.bitrate+' kbit/s':''].filter(Boolean).join(' · ')}));
-  rbMsg=rbRes.length?rbRes.length+' radios · '+label+'. Testez avec « Écouter », puis « Choisir ».':'Aucune radio trouvée pour '+label+'.'}
+  rbMsg=rbRes.length?rbRes.length+' radios · '+label+'. Testez avec « Écouter », puis « Sélectionner ».':'Aucune radio trouvée pour '+label+'.'}
  catch(e){rbMsg='L\'annuaire de radios ne répond pas. Vérifiez internet, ou collez le lien de la radio ci-dessous.'}renderRb()}
 function renderRb(){$('#rbMsg').textContent=rbMsg;$('#rbList').hidden=!rbRes.length;
- $('#rbList').innerHTML=rbRes.map((r,i)=>`<div class="prow"><span class="nm">${esc(r.name)}<small>${esc(r.info)}</small></span><button type="button" class="btn small" data-rbp="${i}">Écouter</button><button type="button" class="btn small" data-rba="${i}">Choisir</button></div>`).join('')}
+ $('#rbList').innerHTML=rbRes.map((r,i)=>`<div class="prow"><span class="nm">${esc(r.name)}<small>${esc(r.info)}</small><small class="pvst"></small></span><button type="button" class="btn small" data-rbp="${i}">Écouter</button><button type="button" class="btn small" data-rba="${i}">Sélectionner</button></div>`).join('')}
 
 /* ---------- télés gratuites : listes Free-TV et iptv-org ---------- */
 let tvRes=[],tvMsg='',tvBusy=false,freeTv=null;
@@ -500,7 +520,7 @@ async function tvLoad(code,label){tvBusy=true;tvMsg='Recherche des chaînes…';
   tvMsg=tvRes.length?tvRes.length+' chaînes · '+label+'. Testez avec « Regarder » : certaines peuvent être hors ligne.':'Aucune chaîne trouvée pour '+label+'.'}
  catch(e){tvMsg='La liste des télés ne répond pas. Vérifiez internet.'}tvBusy=false;renderTv()}
 function renderTv(){$('#tvMsg').textContent=tvMsg;$('#tvList').hidden=!tvRes.length;
- $('#tvList').innerHTML=tvRes.map((c,i)=>`<div class="prow"><span class="nm">${esc(c.name)}<small>${esc(c.info)}</small></span><button type="button" class="btn small" data-tvp="${i}">Regarder</button><button type="button" class="btn small" data-tva="${i}">Choisir</button></div>`).join('')}
+ $('#tvList').innerHTML=tvRes.map((c,i)=>`<div class="prow"><span class="nm">${esc(c.name)}<small>${esc(c.info)}</small><small class="pvst"></small></span><button type="button" class="btn small" data-tvp="${i}">Regarder</button><button type="button" class="btn small" data-tva="${i}">Sélectionner</button><div class="pvhost yt"></div></div>`).join('')}
 
 /* ---------- fenêtre de réglage d'un réveil ---------- */
 let editing=null,D=null;
@@ -516,47 +536,54 @@ function draft(a){const d={kind:'tone',toneMode:'random',pool:new Set(toneList()
  if(a.mode==='random'){if(a.pool.length)d.pool=new Set(a.pool);return d}
  const it=getItem(a.source);if(!it)return d;
  if(it.type==='radio'){d.kind='radio';d.radio=it.id}else if(it.type==='tv'){d.kind='tv';d.tv=it.id}else if(it.type==='yt'){d.kind='yt';d.yt=it.id}else{d.toneMode='fixed';d.toneFixed=it.id}return d}
-function row(it,type,name,on,rm){const vid=it.type==='yt'?ytId(it.url):null;
+function row(it,mode,on,rm,pk){const vid=it.type==='yt'?ytId(it.url):null;
  const thumb=vid?`<img class="thumb" alt="" src="https://i.ytimg.com/vi/${vid}/mqdefault.jpg">`:'';
  const sub=it.type==='yt'?(it.start?'Démarre à '+fmtS(it.start):'Démarre au début'):it.type==='radio'?(it.info||it.url):'';
- return`<div class="prow"><label>${thumb}<input type="${type}" name="${name}" value="${esc(it.id)}" ${on?'checked':''}><span class="nm">${esc(it.name)}${sub?`<small>${esc(sub)}</small>`:''}</span></label><button type="button" class="btn small" data-pl="${esc(it.id)}">${it.type==='tv'?'Regarder':'Écouter'}</button>${rm?`<button type="button" class="btn small danger" data-rm="${esc(it.id)}">Supprimer</button>`:''}</div>`}
+ const pick=mode==='pick';
+ return`<div class="prow${pick?' pk':''}${pick&&on?' sel':''}"><label>${thumb}${pick?'':`<input type="checkbox" name="tsel" value="${esc(it.id)}" ${on?'checked':''}>`}<span class="nm">${esc(it.name)}${sub?`<small>${esc(sub)}</small>`:''}<small class="pvst"></small></span></label><button type="button" class="btn small" data-pl="${esc(it.id)}">${it.type==='tv'?'Regarder':'Écouter'}</button>${pick?`<button type="button" class="btn small${on?' primary':''}" data-pick="${pk}" data-id="${esc(it.id)}">${on?'Sélectionnée ✓':'Sélectionner'}</button>`:''}${rm?`<button type="button" class="btn small danger" data-rm="${esc(it.id)}">Supprimer</button>`:''}<div class="pvhost yt"></div></div>`}
 function tHint(){const t=toneList(),n=t.filter(i=>D.pool.has(i.id)).length;
  $('#tHint').textContent=D.toneMode==='random'?`Chaque matin, une sonnerie tirée au sort parmi celles cochées (${n} sur ${t.length}).`:'Choisissez la sonnerie.'}
-function renderDlg(){
+const KW={tone:'la sonnerie',radio:'la radio',tv:'la télé',yt:'la vidéo'};
+function lightUI(){const on=+$('#fLight').value>0;$('#wLight').hidden=!on;const k=KW[D.kind];
+ const[b,w]=document.querySelectorAll('#fLWhen button');b.textContent='Avant '+k;w.textContent='En même temps que '+k;
+ b.setAttribute('aria-pressed',D.lightWhen!=='with');w.setAttribute('aria-pressed',D.lightWhen==='with')}
+$('#fLight').onchange=lightUI;
+function renderDlg(){stopPreview();if(VP)vpStop();if($('#wLight'))lightUI();
  document.querySelectorAll('#fKind button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===D.kind));
  document.querySelectorAll('#fTMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===D.toneMode));
  $('#pTone').hidden=D.kind!=='tone';$('#pRadio').hidden=D.kind!=='radio';$('#pYt').hidden=D.kind!=='yt';$('#pTv').hidden=D.kind!=='tv';if(D.kind==='tv'&&!tvList().length&&!tvRes.length&&!tvBusy)tvLoad('TN','Tunisie');
  const rnd=D.toneMode==='random',t=toneList();
- $('#tList').innerHTML=t.map((it,k)=>(it.type==='file'&&t[k-1].type!=='file'?'<b>Mes musiques</b>':'')+row(it,rnd?'checkbox':'radio','tsel',rnd?D.pool.has(it.id):D.toneFixed===it.id,it.type==='file')).join('');
+ $('#tList').innerHTML=t.map((it,k)=>(it.type==='file'&&t[k-1].type!=='file'?'<b>Mes musiques</b>':'')+(rnd?row(it,'check',D.pool.has(it.id),it.type==='file'):row(it,'pick',D.toneFixed===it.id,it.type==='file','toneFixed'))).join('');
  tHint();
- $('#rList').innerHTML=radioList().map(it=>row(it,'radio','rsel',D.radio===it.id,it.id.startsWith('u:'))).join('');
- const tl=tvList();$('#vList').innerHTML=tl.length?tl.map(it=>row(it,'radio','vsel',D.tv===it.id,true)).join(''):'<div class="hint">Aucune chaîne choisie pour l\'instant : choisissez-en une ci-dessous.</div>';
- const y=ytList();$('#yList').innerHTML=y.length?y.map(it=>row(it,'radio','ysel',D.yt===it.id,true)).join(''):'<div class="hint">Aucune vidéo pour l\'instant.</div>';}
+ $('#rList').innerHTML=radioList().map(it=>row(it,'pick',D.radio===it.id,it.id.startsWith('u:'),'radio')).join('');
+ const tl=tvList();$('#vList').innerHTML=tl.length?tl.map(it=>row(it,'pick',D.tv===it.id,true,'tv')).join(''):'<div class="hint">Aucune chaîne choisie pour l\'instant : choisissez-en une ci-dessous.</div>';
+ const y=ytList();$('#yList').innerHTML=y.length?y.map(it=>row(it,'pick',D.yt===it.id,true,'yt')).join(''):'<div class="hint">Aucune vidéo pour l\'instant.</div>';}
 function openDlg(a){editing=a||null;D=draft(a);a=a||{time:'07:00',label:'',days:[],vs:15,vm:90,ramp:60,snooze:9,insist:10,backup:'mecanique'};
  $('#dTitle').textContent=editing?'Modifier le réveil':'Nouveau réveil';$('#fTime').value=a.time;$('#fLabel').value=a.label;
  document.querySelectorAll('#fDays input').forEach(i=>i.checked=a.days.includes(+i.value));
- D.volMode=a.volMode||'ramp';$('#fLight').value=a.light||0;
+ D.volMode=a.volMode||'ramp';D.lightWhen=a.lightWhen||'before';$('#fLight').value=a.light||0;$('#fTorch').checked=!!a.torch;
  $('#fVs').value=a.vs;$('#fVm').value=a.vm;$('#fRamp').value=a.ramp;$('#fSnooze').value=a.snooze;$('#fInsist').value=a.insist;$('#fBackup').value=a.backup;
- rbRes=[];rbMsg='';renderRb();tvRes=[];tvMsg='';renderTv();$('#fErr').textContent='';renderDlg();volUI();$('#form').append($('#player'));$('#dlg').showModal()}
+ rbRes=[];rbMsg='';renderRb();tvRes=[];tvMsg='';renderTv();$('#fErr').textContent='';renderDlg();volUI();vpStop();lightUI();$('#dlg').showModal()}
 function volUI(){const c=D&&D.volMode==='const';$('#vS').textContent=$('#fVs').value+' %';$('#vM').textContent=$('#fVm').value+' %';
  $('#wVs').hidden=c;$('#wRamp').hidden=c;$('#vMl').textContent=c?'Niveau':'Volume final';
  document.querySelectorAll('#fVMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(c?'const':'ramp')))}
-$('#fVs').oninput=volUI;$('#fVm').oninput=volUI;
+$('#fVs').oninput=()=>{vpSlider='vs';volUI();if(VP)VP.setVol(vpLevel())};$('#fVm').oninput=()=>{vpSlider='vm';volUI();if(VP)VP.setVol(vpLevel())};
 $('#form').addEventListener('keydown',e=>{const k=e.target.dataset&&e.target.dataset.enter;if(e.key==='Enter'&&k){e.preventDefault();$('#'+k).click()}});
 $('#dlg').addEventListener('change',e=>{const i=e.target;
- if(i.name==='tsel'){if(i.type==='checkbox'){i.checked?D.pool.add(i.value):D.pool.delete(i.value);tHint()}else D.toneFixed=i.value}
- if(i.name==='rsel')D.radio=i.value;if(i.name==='vsel')D.tv=i.value;if(i.name==='ysel')D.yt=i.value});
+ if(i.name==='tsel'){i.checked?D.pool.add(i.value):D.pool.delete(i.value);tHint()}});
 $('#dlg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
  if(ds.k){D.kind=ds.k;renderDlg()}
  if(ds.m){D.toneMode=ds.m;renderDlg()}
- if(ds.v){D.volMode=ds.v;volUI()}
- if(ds.pl)preview(getItem(ds.pl));
+ if(ds.v){D.volMode=ds.v;vpSlider='vm';volUI();if(VP)VP.setVol(vpLevel())}
+ if(ds.w){D.lightWhen=ds.w;lightUI()}
+ if(ds.pick){D[ds.pick]=ds.id;renderDlg()}
+ if(ds.pl)preview(getItem(ds.pl),b);
  if(ds.rm){if(!ds.sure){ds.sure=1;b.textContent='Confirmer ?';return}
   const it=getItem(ds.rm);lib=lib.filter(x=>x.id!==ds.rm);if(it&&it.type==='file')fdel(it.fileId).catch(()=>{});
   D.pool.delete(ds.rm);if(D.toneFixed===ds.rm)D.toneFixed='tone:aube';if(D.radio===ds.rm)D.radio='cur:0';if(D.tv===ds.rm)D.tv=(tvList()[0]||{}).id||null;if(D.yt===ds.rm)D.yt=(ytList()[0]||{}).id||null;
   saveLib();renderDlg();renderAlarms()}
- if(ds.rbp)preview({type:'radio',...rbRes[ds.rbp]});
- if(ds.tvp)preview({type:'tv',...tvRes[ds.tvp]});
+ if(ds.rbp)preview({type:'radio',...rbRes[ds.rbp]},b);
+ if(ds.tvp)preview({type:'tv',...tvRes[ds.tvp]},b);
  if(ds.tva){const r=tvRes[ds.tva];let it=lib.find(x=>x.url===r.url);
   if(!it){it={id:'u:'+uid(),type:'tv',name:r.name,url:r.url,info:r.info,logo:r.logo};lib.push(it);saveLib()}
   D.tv=it.id;renderDlg();$('#tvMsg').textContent='« '+r.name+' » est choisie et ajoutée à vos chaînes.'}
@@ -578,13 +605,13 @@ $('#fUp').onchange=async e=>{for(const f of e.target.files){const id=uid();
  try{await fput(id,f);const it={id:'u:'+id,type:'file',fileId:id,name:f.name.replace(/\.[^.]+$/,'')};lib.push(it);D.pool.add(it.id);if(D.toneMode==='fixed')D.toneFixed=it.id}
  catch(err){$('#fErr').textContent='Impossible d\'enregistrer '+f.name}}
  e.target.value='';saveLib();renderDlg()};
-$('#fBListen').onclick=()=>preview(getItem('tone:'+$('#fBackup').value));
-$('#dlg').addEventListener('close',()=>{stopPreview();document.body.append($('#player'))});
+$('#fBListen').onclick=e=>preview(getItem('tone:'+$('#fBackup').value),e.currentTarget);
+$('#dlg').addEventListener('close',()=>{stopPreview();vpStop()});
 function readForm(){const a={id:editing?editing.id:uid(),time:$('#fTime').value,label:$('#fLabel').value.trim(),
  days:[...document.querySelectorAll('#fDays input:checked')].map(i=>+i.value),
  vs:+$('#fVs').value,vm:Math.max(+$('#fVm').value,+$('#fVs').value),ramp:+$('#fRamp').value,snooze:+$('#fSnooze').value,insist:+$('#fInsist').value,
  backup:$('#fBackup').value,enabled:true,lastPick:editing?editing.lastPick:null,
- volMode:D.volMode,light:+$('#fLight').value,kind:D.kind,toneMode:D.toneMode,toneFixed:D.toneFixed,radio:D.radio,tv:D.tv,yt:D.yt,mode:'fixed',source:null};
+ volMode:D.volMode,light:+$('#fLight').value,lightWhen:D.lightWhen,torch:$('#fTorch').checked,kind:D.kind,toneMode:D.toneMode,toneFixed:D.toneFixed,radio:D.radio,tv:D.tv,yt:D.yt,mode:'fixed',source:null};
  const ok=new Set(toneList().map(i=>i.id));a.pool=[...D.pool].filter(id=>ok.has(id));
  if(!a.time)return'Choisissez une heure.';
  if(D.kind==='tone'){if(D.toneMode==='random'){if(!a.pool.length)return'Cochez au moins une sonnerie.';a.mode='random'}else{if(!getItem(D.toneFixed))return'Choisissez une sonnerie.';a.source=D.toneFixed}}
