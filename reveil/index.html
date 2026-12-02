@@ -80,7 +80,7 @@ dialog .player{position:sticky;left:auto;right:auto;bottom:0;margin:0;max-width:
 .prow .pvhost{flex-basis:100%;max-width:360px;aspect-ratio:16/9}.prow .pvhost:empty,.vph:empty{display:none}.vph{max-width:360px;aspect-ratio:16/9}
 .prow.sel{background:color-mix(in srgb,var(--acc) 10%,transparent);border-radius:10px;padding-inline:6px}
 .btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.pvst{font-weight:600}.pvst:empty{display:none}
-.dlg h2:focus{outline:none}
+.dhead{display:flex;justify-content:space-between;align-items:center;gap:10px}.x:focus:not(:focus-visible){outline:none}
 @media(max-width:600px){.prow.pk label{flex-basis:100%}.prow.pk{padding-bottom:8px}}
 .tvv{width:100%;height:100%;background:#000;border-radius:12px;display:block}.ring .yt:empty{display:none}
 .ring .big{font:inherit;cursor:pointer;font-size:22px;padding:18px 34px;border-radius:18px;background:#fff5ea;color:#2a1d33;border:0;font-weight:700}
@@ -162,7 +162,7 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
 
 <dialog id="dlg">
   <form class="dlg" id="form">
-    <h2 id="dTitle" tabindex="-1" autofocus>Nouveau réveil</h2>
+    <div class="dhead"><h2 id="dTitle">Nouveau réveil</h2><button type="button" class="btn small x" id="fX" autofocus aria-label="Fermer">Fermer</button></div>
     <div class="two">
       <label class="f"><span>Heure</span><input type="time" id="fTime" required></label>
       <label class="f"><span>Nom</span><input id="fLabel" placeholder="Ex. Travail"></label>
@@ -563,7 +563,7 @@ function openDlg(a){editing=a||null;D=draft(a);a=a||{time:'07:00',label:'',days:
  document.querySelectorAll('#fDays input').forEach(i=>i.checked=a.days.includes(+i.value));
  D.volMode=a.volMode||'ramp';D.lightWhen=a.lightWhen||'before';$('#fLight').value=a.light||0;$('#fTorch').checked=!!a.torch;
  $('#fVs').value=a.vs;$('#fVm').value=a.vm;$('#fRamp').value=a.ramp;$('#fSnooze').value=a.snooze;$('#fInsist').value=a.insist;$('#fBackup').value=a.backup;
- rbRes=[];rbMsg='';renderRb();tvRes=[];tvMsg='';renderTv();$('#fErr').textContent='';renderDlg();volUI();vpStop();lightUI();$('#dlg').showModal()}
+ rbRes=[];rbMsg='';renderRb();tvRes=[];tvMsg='';renderTv();$('#fErr').textContent='';renderDlg();volUI();vpStop();lightUI();$('#dlg').showModal();$('#fX').focus({preventScroll:true});setTimeout(()=>{const f=document.activeElement;if(f&&f.id&&f.id!=='fX'&&f.tagName==='INPUT')f.blur()},50)}
 function volUI(){const c=D&&D.volMode==='const';$('#vS').textContent=$('#fVs').value+' %';$('#vM').textContent=$('#fVm').value+' %';
  $('#wVs').hidden=c;$('#wRamp').hidden=c;$('#vMl').textContent=c?'Niveau':'Volume final';
  document.querySelectorAll('#fVMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(c?'const':'ramp')))}
@@ -622,6 +622,7 @@ function readForm(){const a={id:editing?editing.id:uid(),time:$('#fTime').value,
 $('#form').onsubmit=e=>{e.preventDefault();const a=readForm();if(typeof a==='string'){$('#fErr').textContent=a;return}
  if(editing)alarms[alarms.indexOf(editing)]=a;else alarms.push(a);alarms.sort((x,y)=>x.time.localeCompare(y.time));saveAlarms();recompute();renderAlarms();$('#dlg').close()};
 $('#fCancel').onclick=()=>$('#dlg').close();
+$('#fX').onclick=()=>$('#dlg').close();
 $('#fTest').onclick=()=>{const a=readForm();if(typeof a==='string'){$('#fErr').textContent=a;return}$('#dlg').close();testAlarm(a)};
 $('#addAlarm').onclick=()=>openDlg(null);
 
