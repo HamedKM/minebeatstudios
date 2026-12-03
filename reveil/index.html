@@ -76,6 +76,8 @@ dialog .player{position:sticky;left:auto;right:auto;bottom:0;margin:0;max-width:
 #dlg[data-mode=sleep] .oa,#dlg:not([data-mode=sleep]) .os{display:none!important}
 .prow.arow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:4px 8px;padding:8px 0;border-bottom:1px solid var(--line)}.prow.arow:last-child{border-bottom:0}.arow .nm{grid-column:1/-1;flex:none}.arow input[type=range]{width:100%}
 .acard .srow input,.acard .srow select{flex:1 1 150px}
+.trow{display:grid;gap:4px;padding:8px 0;border-bottom:1px solid var(--line)}.trow:last-child{border-bottom:0}.trow input[type=range]{width:100%}
+textarea{font:inherit;font-size:15px;width:100%;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .acard{border:1px solid var(--line);border-radius:16px;padding:12px;margin:12px 0;display:grid;gap:8px}
 .linkb{font:inherit;font-size:14px;background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;min-height:44px}
 .dawn{position:fixed;inset:0;z-index:9;background:#000;color:#ffd9b8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;transition:background 1s linear}
@@ -159,7 +161,7 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
   </div>
 </section>
 
-<p class="note" style="text-align:center;padding-bottom:24px"><button type="button" class="linkb" id="admBtn">Administration des ambiances</button><br>Version 12 · 3 décembre, 01 h 30</p>
+<p class="note" style="text-align:center;padding-bottom:24px"><button type="button" class="linkb" id="admBtn">Administration des ambiances</button><br>Version 13 · 3 décembre, 01 h 45</p>
 <div id="ytPrev" hidden></div>
 
 <div class="sleep" id="sleep" hidden>
@@ -198,12 +200,12 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
   <form class="dlg" id="form">
     <div class="dhead"><h2 id="dTitle">Nouveau réveil</h2><button type="button" class="btn small x" id="fX" autofocus aria-label="Fermer">Fermer</button></div>
     <div class="two oa">
-      <label class="f"><span>Heure</span><input type="time" id="fTime" required></label>
+      <label class="f"><span>Heure</span><input type="time" id="fTime"></label>
       <label class="f"><span>Nom</span><input id="fLabel" placeholder="Ex. Travail"></label>
     </div>
     <div class="f oa"><span>Jours</span><div class="days" id="fDays"></div><div class="hint">Aucun jour coché = sonne une seule fois.</div></div>
     <div class="f"><span id="fKindL">Faire sonner</span>
-      <div class="seg" id="fKind"><button type="button" class="oa" data-k="tone">Une sonnerie</button><button type="button" class="os" data-k="amb">Ambiance</button><button type="button" class="os" data-k="wn">Bruit blanc</button><button type="button" data-k="radio">La radio</button><button type="button" data-k="tv">La télé</button><button type="button" data-k="yt">Une vidéo YouTube</button></div>
+      <div class="seg" id="fKind"><button type="button" class="oa" data-k="tone">Une sonnerie</button><button type="button" class="os" data-k="amb">Ambiance</button><button type="button" class="os" data-k="wn">Bruit blanc</button><button type="button" class="os" data-k="book">Livre audio</button><button type="button" data-k="radio">La radio</button><button type="button" data-k="tv">La télé</button><button type="button" data-k="yt">Une vidéo YouTube</button></div>
     </div>
     <div id="pTone" class="f">
       <div class="seg sub" id="fTMode"><button type="button" data-m="random">Différente chaque matin</button><button type="button" data-m="fixed">Toujours la même</button></div>
@@ -246,6 +248,19 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
       <div><button type="button" class="btn" id="aPlay">Écouter l'ambiance</button></div>
       <div class="pool" id="aList"></div>
       <div id="aOff"></div>
+    </div>
+    <div id="pBook" class="f os" hidden>
+      <label class="f"><span>Livre</span><select id="bkSel"></select></label>
+      <div class="hint" id="bkCredit"></div>
+      <label class="f"><span>Chapitre</span><select id="bkCh"></select></label>
+      <div class="hint ok" id="bkResume"></div>
+      <div class="pool">
+        <div class="trow"><label class="opt"><input type="checkbox" data-tk="voice"> Voix : narrateur et personnages</label><input type="range" min="0" max="100" step="5" data-tvol="voice" aria-label="Volume de la voix"></div>
+        <div class="trow"><label class="opt"><input type="checkbox" data-tk="fx"> Effets sonores (FX)</label><input type="range" min="0" max="100" step="5" data-tvol="fx" aria-label="Volume des effets"></div>
+        <div class="trow"><label class="opt"><input type="checkbox" data-tk="music"> Musique d'ambiance</label><input type="range" min="0" max="100" step="5" data-tvol="music" aria-label="Volume de la musique"></div>
+      </div>
+      <div><button type="button" class="btn" id="bkPlay">Écouter</button></div>
+      <div class="hint">Cochez ou décochez chaque piste, et réglez son volume. Les livres gratuits du domaine public n'existent qu'avec la voix : ici, les effets et la musique sont une ambiance d'accompagnement fabriquée par la page, pas calée sur l'histoire. Vous pouvez mettre vos propres pistes dans l'administration.</div>
     </div>
     <div id="pWn" class="f os" hidden>
       <div class="hint">Choisissez un seul bruit, puis réglez sa hauteur.</div>
@@ -308,6 +323,11 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
     <div id="admList"></div>
     <div class="f"><span>Nouvel univers</span><div class="srow"><input id="admNewU" data-enter="admAddU" placeholder="Ex. Forêt, Pluie d'été…"><button type="button" class="btn small primary" id="admAddU">Créer l'univers</button></div></div>
     <div><button type="button" class="btn small danger" id="admReset">Remettre les univers d'origine</button></div>
+    <h2 style="margin-top:18px">Livres audio</h2>
+    <div class="hint">Chaque livre a une piste voix (les chapitres), une piste effets et une piste musique.</div>
+    <div id="admBooks"></div>
+    <div class="f"><span>Nouveau livre</span><div class="srow"><input id="admNewB" data-enter="admAddB" placeholder="Titre du livre"><button type="button" class="btn small primary" id="admAddB">Créer le livre</button></div></div>
+    <div><button type="button" class="btn small danger" id="admResetB">Remettre les livres d'origine</button></div>
   </div>
 </dialog>
 
@@ -401,6 +421,8 @@ const GEN={
  om:{n:'Om',b(o){const f=fl('lowpass',500,1);const a=tone(136.1,'sawtooth'),b=tone(68.05);chain(a,f,gn(.12),o);chain(b,gn(.2),o);return{srcs:[a,b,lfo(f.frequency,.05,200)]}}},
  waves:{n:'Vagues',b(o){const g=gn(.5),g2=gn(.15),f1=fl('lowpass',900),f2=fl('highpass',1500);
   const s1=nz('brown',f1),s2=nz('pink',f2);chain(f1,g,o);chain(f2,g2,o);return{srcs:[s1,s2,lfo(g.gain,.1,.45),lfo(g2.gain,.1,.14)]}}},
+ pad:{n:'Musique douce',b(o){const ch=[[48,55,60,64],[45,52,57,60],[41,48,53,57],[43,50,55,59]];let i=0;
+  return{pump:every(8,8,t=>{for(const n of ch[i++%4]){osc(o,t,N(n),8.5,{type:'triangle',v:.07,a:2.5});osc(o,t,N(n)*2,7,{v:.02,a:3})}},.1)}}},
  gulls:{n:'Mouettes',b(o){return{pump:every(6,14,t=>{osc(o,t,1700,.35,{type:'triangle',v:.18,f2:1150});osc(o,t+.45,1650,.3,{type:'triangle',v:.14,f2:1100})},2)}}},
  /* bruits blancs, hauteur réglable */
  white:{n:'Bruit blanc',wn:1,b(o){const lp=fl('lowpass',4000),hp=fl('highpass',60);const s=nz('white',hp);chain(hp,lp,gn(.6),o);return{srcs:[s],pitch:pitcher([[lp.frequency,4000,2],[hp.frequency,60]])}}},
@@ -509,7 +531,7 @@ const CUR=[
 const curItems=()=>CUR.map(([name,url,info],i)=>({id:'cur:'+i,type:'radio',name,url,info,cc:i<6?'FR':'US'}));
 const allItems=()=>toneItems().concat(curItems(),lib,WN.map(k=>({id:'wn:'+k,type:'wn',gen:k,name:GEN[k].n})));
 const getItem=id=>allItems().find(i=>i.id===id);
-const TYPEN={tone:'Sonnerie',radio:'Radio',tv:'Télé',wn:'Bruit blanc',snd:'Son',amb:'Ambiance',yt:'YouTube',audio:'Podcast / lien audio',file:'Ma musique'};
+const TYPEN={book:'Livre audio',tone:'Sonnerie',radio:'Radio',tv:'Télé',wn:'Bruit blanc',snd:'Son',amb:'Ambiance',yt:'YouTube',audio:'Podcast / lien audio',file:'Ma musique'};
 function makePlayer(it,host){if(!it)return tonePlayer('classique');
  if(it.type==='tone')return tonePlayer(it.tone);
  if(it.type==='wn')return ambPlayer([{id:it.gen,gen:it.gen,vol:.8,on:true}],it.name,(D&&D.pitch)||0);
@@ -637,7 +659,7 @@ document.addEventListener('visibilitychange',()=>{if(armed&&document.visibilityS
 
 /* ---------- écoute d'essai ---------- */
 let PV=null,pvT=0,pvDone=false,pvBtn=null;
-async function preview(it,btn,vol=.6){const same=btn&&pvBtn===btn;stopPreview();if(same||!it)return;vpStop();unlock();
+async function preview(it,btn,vol=.6){const same=btn&&pvBtn===btn;stopPreview();if(same||!it)return;vpStop();if(typeof bpStop==='function')bpStop();unlock();
  const r=btn&&btn.closest('.prow'),host=(r&&r.querySelector('.pvhost'))||$('#ytPrev');
  const p=makePlayer(it,host);PV=p;pvT=Date.now();pvDone=false;pvBtn=btn||null;
  if(btn){btn.dataset.lbl=btn.textContent;btn.textContent='Arrêter';btn.classList.add('on')}pvStatus('','');
@@ -723,7 +745,7 @@ function row(it,mode,on,rm,pk){const vid=it.type==='yt'?ytId(it.url):null;
  return`<div class="prow${pick?' pk':''}${pick&&on?' sel':''}"><label>${thumb}${pick?'':`<input type="checkbox" name="tsel" value="${esc(it.id)}" ${on?'checked':''}>`}<span class="nm">${esc(it.name)}${sub?`<small>${esc(sub)}</small>`:''}<small class="pvst"></small></span></label><button type="button" class="btn small" data-pl="${esc(it.id)}">${it.type==='tv'?'Regarder':'Écouter'}</button>${pick?`<button type="button" class="btn small${on?' primary':''}" data-pick="${pk}" data-id="${esc(it.id)}">${on?'Sélectionnée ✓':'Sélectionner'}</button>`:''}${rm?`<button type="button" class="btn small danger" data-rm="${esc(it.id)}">Supprimer</button>`:''}<div class="pvhost yt"></div></div>`}
 function tHint(){const t=toneList(),n=t.filter(i=>D.pool.has(i.id)).length;
  $('#tHint').textContent=D.toneMode==='random'?`Chaque matin, une sonnerie tirée au sort parmi celles cochées (${n} sur ${t.length}).`:'Choisissez la sonnerie.'}
-const KW={amb:'l\'ambiance',wn:'le bruit blanc',tone:'la sonnerie',radio:'la radio',tv:'la télé',yt:'la vidéo'};
+const KW={book:'le livre audio',amb:'l\'ambiance',wn:'le bruit blanc',tone:'la sonnerie',radio:'la radio',tv:'la télé',yt:'la vidéo'};
 function lightUI(){const on=+$('#fLight').value>0;$('#wLight').hidden=!on;const k=KW[D.kind];
  const[b,w]=document.querySelectorAll('#fLWhen button');b.textContent='Avant '+k;w.textContent='En même temps que '+k;
  b.setAttribute('aria-pressed',D.lightWhen!=='with');w.setAttribute('aria-pressed',D.lightWhen==='with')}
@@ -731,7 +753,7 @@ $('#fLight').onchange=lightUI;
 function renderDlg(){stopPreview();if(VP)vpStop();if($('#wLight'))lightUI();
  document.querySelectorAll('#fKind button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===D.kind));
  document.querySelectorAll('#fTMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===D.toneMode));
- $('#pTone').hidden=D.kind!=='tone';$('#pRadio').hidden=D.kind!=='radio';$('#pYt').hidden=D.kind!=='yt';$('#pTv').hidden=D.kind!=='tv';$('#pAmb').hidden=D.kind!=='amb';$('#pWn').hidden=D.kind!=='wn';if(D.mode==='sleep'){renderAmb();renderWn()}if(D.kind==='tv'&&!tvList().length&&!tvRes.length&&!tvBusy)tvLoad('TN','Tunisie');
+ $('#pTone').hidden=D.kind!=='tone';$('#pRadio').hidden=D.kind!=='radio';$('#pYt').hidden=D.kind!=='yt';$('#pTv').hidden=D.kind!=='tv';$('#pAmb').hidden=D.kind!=='amb';$('#pWn').hidden=D.kind!=='wn';$('#pBook').hidden=D.kind!=='book';if(D.mode==='sleep'){renderAmb();renderWn();renderBook()}if(D.kind==='tv'&&!tvList().length&&!tvRes.length&&!tvBusy)tvLoad('TN','Tunisie');
  const rnd=D.toneMode==='random',t=toneList();
  $('#tList').innerHTML=t.map((it,k)=>(it.type==='file'&&t[k-1].type!=='file'?'<b>Mes musiques</b>':'')+(rnd?row(it,'check',D.pool.has(it.id),it.type==='file'):row(it,'pick',D.toneFixed===it.id,it.type==='file','toneFixed'))).join('');
  tHint();
@@ -789,7 +811,7 @@ $('#rQGo').onclick=()=>{const q=$('#rQ').value.trim();if(!q)return;rq=q;rbMsg=''
 $('#rQClear').onclick=()=>{rq='';$('#rQ').value='';rbMsg='';stopPreview();renderRadio();rbLoadC(D.rc)};
 $('#fBOn').onchange=e=>{D.bOn=e.target.checked;bUI()};
 function bUI(){$('#wBackup').hidden=!D.bOn;$('#bOffHint').hidden=D.bOn}
-$('#dlg').addEventListener('close',()=>{stopPreview();vpStop();apStop()});
+$('#dlg').addEventListener('close',()=>{stopPreview();vpStop();apStop();bpStop()});
 function readForm(){const a={id:editing?editing.id:uid(),time:$('#fTime').value,label:$('#fLabel').value.trim(),
  days:[...document.querySelectorAll('#fDays input:checked')].map(i=>+i.value),
  vs:+$('#fVs').value,vm:Math.max(+$('#fVm').value,+$('#fVs').value),ramp:+$('#fRamp').value,snooze:+$('#fSnooze').value,insist:+$('#fInsist').value,
@@ -816,7 +838,7 @@ let S=null,AP=null;
 function curUniv(){return univ.find(u=>u.id===D.univ)||univ[0]}
 function mixFor(u){const saved=(D.saved||{})[u.id]||[];const m=u.sounds.map(s=>{const o=saved.find(x=>x.id===s.id);return{...s,vol:o&&o.vol!=null?o.vol:s.vol,on:o?o.on!==false:true}});D.mix[u.id]=m;return m}
 function apStop(){if(AP){AP.stop();AP=null}const b=$('#aPlay');if(b){b.textContent='Écouter l\'ambiance';b.classList.remove('on')}}
-async function apStart(){stopPreview();apStop();const u=curUniv();if(!u)return;const p=ambPlayer(D.mix[u.id]||mixFor(u),u.name);AP=p;
+async function apStart(){stopPreview();apStop();bpStop();const u=curUniv();if(!u)return;const p=ambPlayer(D.mix[u.id]||mixFor(u),u.name);AP=p;
  await p.start();if(AP!==p)return;p.setVol(+$('#sV').value/100);$('#aPlay').textContent='Arrêter l\'écoute';$('#aPlay').classList.add('on')}
 function renderAmb(){const u=curUniv();
  $('#aUniv').innerHTML=univ.map(x=>`<button type="button" data-u="${esc(x.id)}" aria-pressed="${!!u&&x.id===u.id}">${esc(x.name)}</button>`).join('');
@@ -828,35 +850,37 @@ function renderWn(){$('#wList').innerHTML=WN.map(k=>row(getItem('wn:'+k),'pick',
 function sUI(){$('#sVl').textContent=$('#sV').value+' %';const p=D&&D.pitch||0;$('#wPl').textContent=p?(p>0?'+':'')+p:'normal'}
 function openSleep(){const c=store.get('sleepcfg',{});editing=null;
  D={mode:'sleep',kind:c.kind||'amb',univ:c.univ&&univ.some(u=>u.id===c.univ)?c.univ:(univ[0]||{}).id,saved:c.mix||{},mix:{},wn:c.wn||'wn:dryer',pitch:c.pitch||0,
-  radio:c.radio||null,rc:c.rc||'TN',tv:c.tv||(tvList()[0]||{}).id||null,yt:c.yt||(ytList()[0]||{}).id||null,
+  bk:c.bk||null,bch:c.bch??null,bmix:c.bmix||null,radio:c.radio||null,rc:c.rc||'TN',tv:c.tv||(tvList()[0]||{}).id||null,yt:c.yt||(ytList()[0]||{}).id||null,
   pool:new Set(),toneMode:'random',toneFixed:'tone:aube',volMode:'ramp',lightWhen:'before',backupId:'tone:mecanique',bOn:true};
  $('#dlg').dataset.mode='sleep';$('#dTitle').textContent='Mode sommeil';$('#fKindL').textContent='Pour m\'endormir';$('#fSubmit').textContent='Démarrer';
  $('#sV').value=c.sv||60;$('#sDur').value=c.dur||30;$('#wPitch').value=D.pitch;
  rbMsg='';rq='';$('#rQ').value='';$('#fRC').value=D.rc;tvRes=[];tvMsg='';renderTv();$('#fErr').textContent='';renderDlg();
  $('#dlg').showModal();$('#fX').focus({preventScroll:true})}
 function readSleep(){const mix={...D.saved};for(const[k,m]of Object.entries(D.mix))mix[k]=m.map(s=>({id:s.id,vol:s.vol,on:s.on}));
- const c={kind:D.kind,univ:D.univ,wn:D.wn,pitch:D.pitch,dur:+$('#sDur').value,sv:+$('#sV').value,radio:D.radio,rc:D.rc,tv:D.tv,yt:D.yt,mix};
+ const c={kind:D.kind,univ:D.univ,wn:D.wn,pitch:D.pitch,dur:+$('#sDur').value,sv:+$('#sV').value,bk:D.bk,bch:D.bch,bmix:D.bmix,radio:D.radio,rc:D.rc,tv:D.tv,yt:D.yt,mix};
  if(c.kind==='amb'){const u=curUniv();if(!u)return'Choisissez un univers.';c.univ=u.id;if(!(D.mix[u.id]||mixFor(u)).some(s=>s.on))return'Gardez au moins un son dans l\'ambiance.'}
  else if(c.kind==='wn'){if(!getItem(c.wn))return'Choisissez un bruit blanc.'}
+ else if(c.kind==='book'){const b=curBook();if(!b||!b.chapters.length)return'Choisissez un livre qui a des chapitres.';c.bk=b.id}
  else if(!getItem(c[c.kind]))return c.kind==='radio'?'Choisissez une radio.':c.kind==='tv'?'Choisissez une chaîne de télé.':'Ajoutez puis choisissez une vidéo YouTube.';
  return c}
 function startSleep(c){stopSleep();stopPreview();apStop();unlock();let p,name;
  if(c.kind==='amb'){const u=univ.find(x=>x.id===c.univ);const saved=(c.mix||{})[u.id]||[];
   const m=u.sounds.map(s=>{const o=saved.find(x=>x.id===s.id);return{...s,vol:o&&o.vol!=null?o.vol:s.vol,on:o?o.on!==false:true}});p=ambPlayer(m,u.name);name='Ambiance : '+u.name}
+ else if(c.kind==='book'){const bk=books.find(x=>x.id===c.bk);const sp=bookPos()[bk.id];p=bookPlayer(bk,c.bch||0,JSON.parse(JSON.stringify(c.bmix||defMix(bk))),sp&&sp.ch===c.bch&&sp.t>20?sp.t-10:0);p.bkId=bk.id;name='Livre audio : '+bk.title}
  else{const it=getItem(c.kind==='wn'?c.wn:c[c.kind]);p=makePlayer(it,$('#sHost'));if(p.setPitch)p.setPitch(c.pitch||0);name=TYPEN[it.type]+' : '+it.name}
  const s={p,c,t0:Date.now(),dur:c.dur*60000,v0:c.sv/100};S=s;p.setVol(s.v0);$('#sleep').hidden=false;$('#sName').textContent=name;$('#sSt').textContent='';lock();lastAct=Date.now();
  p.start().then(()=>{if(S===s)p.setVol(s.v0*sleepK())}).catch(e=>{if(S===s)$('#sSt').textContent='Impossible de démarrer : '+(e&&e.message||'')});sleepTick()}
 function sleepK(){return S?Math.max(0,1-(Date.now()-S.t0)/S.dur):0}
-function sleepTick(){if(!S)return;const k=sleepK();if(k<=0){stopSleep();return}S.p.setVol(S.v0*k);if(S.p.pump)S.p.pump();
+function sleepTick(){if(!S)return;const k=sleepK();if(k<=0){stopSleep();return}S.p.setVol(S.v0*k);if(S.p.pump)S.p.pump();if(S.p.bkId&&Date.now()-(S.sv||0)>15000){S.sv=Date.now();savePos(S.p.bkId,S.p.pos())}
  const left=Math.ceil((S.dur-(Date.now()-S.t0))/60000);$('#sLeft').textContent=left>1?left+' min':'< 1 min';$('#sMeter').style.width=Math.round(k*S.v0*100)+'%'}
-function stopSleep(){if(!S)return;const s=S;S=null;try{s.p.stop()}catch(e){}$('#sleep').hidden=true}
+function stopSleep(){if(!S)return;const s=S;S=null;if(s.p.bkId)savePos(s.p.bkId,s.p.pos());try{s.p.stop()}catch(e){}$('#sleep').hidden=true}
 $('#sStop').onclick=stopSleep;
 $('#sleepBtn').onclick=openSleep;
 $('#sV').addEventListener('input',()=>{sUI();if(AP)AP.setVol(+$('#sV').value/100);if(PV)PV.setVol(+$('#sV').value/100)});
 $('#wPitch').addEventListener('input',()=>{D.pitch=+$('#wPitch').value;sUI();if(PV&&PV.setPitch)PV.setPitch(D.pitch)});
 $('#dlg').addEventListener('input',e=>{const id=e.target.dataset.av;if(!id)return;const m=D.mix[D.univ]||[];const s=m.find(x=>x.id===id);if(s){s.vol=+e.target.value/100;if(AP)AP.apply()}});
 $('#dlg').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
- if(ds.k&&ds.k!=='amb')apStop();
+ if(ds.k&&ds.k!=='amb')apStop();if(ds.k&&ds.k!=='book')bpStop();
  if(ds.u){const was=!!AP;apStop();D.univ=ds.u;renderAmb();if(was)apStart()}
  if(b.id==='aPlay'){if(AP)apStop();else await apStart();renderAmb()}
  const m=D.mix&&D.mix[D.univ];if(!m)return;
@@ -872,7 +896,7 @@ function renderAdm(){$('#admList').innerHTML=univ.map(u=>`<div class="acard">
  <div class="pool">${u.sounds.map(s=>`<div class="prow arow"><span class="nm">${esc(s.name)}<small>${s.fileId?'Fichier audio':'Son fabriqué : '+esc((GEN[s.gen]||{}).n||s.gen)}</small><small class="pvst"></small></span><input type="range" min="0" max="100" step="5" value="${Math.round(s.vol*100)}" data-sv="${esc(u.id)}|${esc(s.id)}" aria-label="Volume par défaut de ${esc(s.name)}"><button type="button" class="btn small" data-spl="${esc(u.id)}|${esc(s.id)}">Écouter</button><button type="button" class="btn small danger" data-sdel="${esc(u.id)}|${esc(s.id)}">Supprimer</button></div>`).join('')||'<div class="hint">Aucun son pour l\'instant.</div>'}</div>
  <div class="srow"><input placeholder="Nom du son (facultatif)" data-nn="${esc(u.id)}"><select data-ng="${esc(u.id)}" aria-label="Source du son">${genOpts()}</select><button type="button" class="btn small" data-sadd="${esc(u.id)}">Ajouter le son</button></div>
  <input type="file" accept="audio/*" data-nf="${esc(u.id)}" hidden></div>`).join('')||'<p class="hint">Aucun univers.</p>'}
-$('#admBtn').onclick=()=>{renderAdm();$('#adm').showModal();$('#admX').focus({preventScroll:true})};
+$('#admBtn').onclick=()=>{renderAdm();renderAdmBooks();$('#adm').showModal();$('#admX').focus({preventScroll:true})};
 $('#admX').onclick=()=>$('#adm').close();
 $('#adm').addEventListener('close',()=>stopPreview());
 $('#adm').addEventListener('change',async e=>{const t=e.target,ds=t.dataset;
@@ -888,6 +912,87 @@ $('#adm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   const u=univ.find(x=>x.id===ds.sadd),nm=$(`[data-nn="${ds.sadd}"]`).value.trim();u.sounds.push({id:uid(),name:nm||GEN[g].n,gen:g,vol:.6});saveUniv();renderAdm()}
  if(b.id==='admAddU'){const n=$('#admNewU').value.trim();if(!n)return;univ.push({id:uid(),name:n,sounds:[]});$('#admNewU').value='';saveUniv();renderAdm()}
  if(b.id==='admReset'){if(!ds.sure){ds.sure=1;b.textContent='Confirmer : tout remettre comme au départ ?';return}univ=JSON.parse(JSON.stringify(DEF_UNIV));saveUniv();delete ds.sure;b.textContent='Remettre les univers d\'origine';renderAdm()}});
+
+/* ---------- livres audio : voix + effets + musique, pistes séparées ---------- */
+const ADN='https://archive.org/download/arbre_de_noel_2002_librivox/arbredenoel_';
+const ADN_T=["L'arbre de Noël","L'ambitieux sapin","Marguerite et Jean","Le chardonneret et l'ouvrier","Jacques et ses camarades","Les deux avares","Le Petit Chaperon Rouge","Le péril de la fortune","Les trois dons de l'ermite","Chant d'une mère près du berceau","Le succès par la persévérance","La justice de Charlemagne","La garnison de village","La querelle difficile","L'histoire de Cendrillon","Le joueur de violon","La création de l'homme","La chanson du gazon","Le roi des métaux","Le pieux rabbin","L'église de Falster","Souvenir d'enfance","La cathédrale du roi","La légende de la Blumisalpe","Blanche comme neige","Le moine et l'oiseau","Christophe le malin","La souris reconnaissante","L'anachorète","Les trois chiens","Le château et la chaumière","La vouivre 1 : Un heureux hasard","La vouivre 2 : L'influence d'un trésor","La vouivre 3 : Aventures de Paul","La vouivre 4 : L'enfant prodigue","Le vase de larmes","Tom Pouce","Les enfants dans les bois","Le rouge-gorge","La fine Alice","Les pêches","Jacques et la tige de haricots","Les deux chemins","Le château de Kynast","Le frère et la sœur","Les infortunes de Jean le tailleur","La légende de La Sarraz","Florella"];
+const DEF_BOOKS=[{id:'arbre-noel',title:"L'arbre de Noël : contes et légendes",credit:'Xavier Marmier · lu par des bénévoles de LibriVox · domaine public',
+ chapters:ADN_T.map((t,i)=>({t:(i+1)+'. '+t,url:ADN+pad(i)+'_marmier_64kb.mp3'})),fx:{gens:['fire','breeze'],vol:.35},music:{gens:['pad'],vol:.25}}];
+let books=store.get('books',null)||JSON.parse(JSON.stringify(DEF_BOOKS));
+const saveBooks=()=>store.set('books',books);
+const bookPos=()=>store.get('bookpos',{});
+function savePos(id,pos){const p=bookPos();p[id]=pos;store.set('bookpos',p)}
+function trackMix(tr){if(!tr)return[];if(tr.fileId)return[{id:'f',fileId:tr.fileId,vol:1,on:true}];return(tr.gens||[]).map(g=>({id:g,gen:g,vol:1,on:true}))}
+function bookPlayer(bk,ch,mix,t0=0){const el=new Audio();el.preload='auto';let err=null,last=null,master=1,cur=ch,started=false,url='';
+ const fx=ambPlayer(trackMix(bk.fx),'fx'),mu=ambPlayer(trackMix(bk.music),'mu');
+ el.addEventListener('error',()=>{err='chapitre illisible ou introuvable'});
+ el.addEventListener('ended',()=>{if(cur<bk.chapters.length-1){cur++;load(true)}});
+ async function load(play){err=null;last=null;if(url.startsWith('blob:'))URL.revokeObjectURL(url);const c=bk.chapters[cur];
+  url=c.fileId?URL.createObjectURL(await fget(c.fileId)):c.url;el.src=url;P.ch=cur;if(P.onch)P.onch(cur);if(play)el.play().catch(()=>{})}
+ function vols(){el.muted=!mix.voice.on;el.volume=Math.max(0,Math.min(1,master*mix.voice.vol));fx.setVol(mix.fx.on?master*mix.fx.vol:0);mu.setVol(mix.music.on?master*mix.music.vol:0)}
+ const P={kind:'book',label:bk.title,ch:cur,mix,
+  async start(){await fx.start();await mu.start();await load(false);if(t0)el.addEventListener('loadedmetadata',()=>{try{el.currentTime=t0}catch(e){}},{once:true});started=true;vols();
+   try{await el.play()}catch(e){throw new Error(e&&e.name==='NotAllowedError'?'le navigateur a bloqué le son':'chapitre illisible ou introuvable')}},
+  setVol(v){master=v;if(started)vols()},apply(){if(started)vols()},
+  pump(){fx.pump();mu.pump()},goto(i){cur=i;load(true)},
+  pos(){return{ch:cur,t:el.currentTime||0}},
+  stop(){el.pause();el.removeAttribute('src');el.load();if(url.startsWith('blob:'))URL.revokeObjectURL(url);fx.stop();mu.stop()},
+  health(){if(err)return{ok:false,why:err};if(!mix.voice.on)return{ok:true};if(el.paused)return{ok:false,why:'la lecture ne démarre pas'};
+   const t=el.currentTime,b=last==null?0:last;last=t;return t>b+.5?{ok:true}:{ok:false,why:'la lecture est bloquée'}}};
+ return P}
+const curBook=()=>books.find(b=>b.id===D.bk)||books[0];
+const defMix=bk=>({voice:{on:true,vol:1},fx:{on:true,vol:bk.fx?bk.fx.vol??.35:.35},music:{on:true,vol:bk.music?bk.music.vol??.25:.25}});
+let BP=null;
+function bpStop(){if(BP){const b=curBook();if(b)savePos(b.id,BP.pos());BP.stop();BP=null}const x=$('#bkPlay');if(x){x.textContent='Écouter';x.classList.remove('on')}}
+async function bpStart(){stopPreview();apStop();bpStop();const bk=curBook();if(!bk)return;const p=bookPlayer(bk,D.bch,D.bmix,resumeT(bk));BP=p;p.onch=i=>{D.bch=i;$('#bkCh').value=i};
+ p.setVol(+$('#sV').value/100);$('#bkPlay').textContent='Arrêter';$('#bkPlay').classList.add('on');
+ try{await p.start()}catch(e){if(BP===p){$('#fErr').textContent='Lecture impossible : '+e.message;bpStop()}}}
+function resumeT(bk){const s=bookPos()[bk.id];return s&&s.ch===D.bch&&s.t>20?s.t-10:0}
+function renderBook(){const bk=curBook();
+ $('#bkSel').innerHTML=books.map(b=>`<option value="${esc(b.id)}">${esc(b.title)}</option>`).join('');
+ if(!bk){$('#bkCh').innerHTML='';$('#bkCredit').textContent='Aucun livre : ajoutez-en un dans l\'administration.';return}
+ D.bk=bk.id;$('#bkSel').value=bk.id;if(!D.bmix)D.bmix=defMix(bk);if(D.bch==null||D.bch>=bk.chapters.length)D.bch=Math.min((bookPos()[bk.id]||{}).ch||0,bk.chapters.length-1);
+ $('#bkCredit').textContent=bk.credit||'';$('#bkCh').innerHTML=bk.chapters.map((c,i)=>`<option value="${i}">${esc(c.t)}</option>`).join('');$('#bkCh').value=D.bch;
+ const r=resumeT(bk);$('#bkResume').textContent=r?'Reprise là où vous vous étiez arrêté ('+fmtS(r)+').':'';
+ for(const k of['voice','fx','music']){$(`[data-tk="${k}"]`).checked=D.bmix[k].on;$(`[data-tvol="${k}"]`).value=Math.round(D.bmix[k].vol*100)}}
+$('#bkSel').onchange=e=>{const was=!!BP;bpStop();D.bk=e.target.value;D.bch=null;D.bmix=null;renderBook();if(was)bpStart()};
+$('#bkCh').onchange=e=>{D.bch=+e.target.value;if(BP)BP.goto(D.bch);renderBook()};
+$('#bkPlay').onclick=()=>{BP?bpStop():bpStart()};
+$('#pBook').addEventListener('change',e=>{const k=e.target.dataset.tk;if(k){D.bmix[k].on=e.target.checked;if(BP)BP.apply()}});
+$('#pBook').addEventListener('input',e=>{const k=e.target.dataset.tvol;if(k){D.bmix[k].vol=+e.target.value/100;if(BP)BP.apply()}});
+$('#sV').addEventListener('input',()=>{if(BP)BP.setVol(+$('#sV').value/100)});
+
+/* ---------- administration des livres audio ---------- */
+const trackOpts=()=>'<option value="">Aucune</option>'+Object.keys(GEN).filter(k=>!GEN[k].wn).map(k=>`<option value="${k}">${esc(GEN[k].n)}</option>`).join('')+'<option value="file">Un fichier audio de mon appareil…</option>';
+const trackVal=tr=>!tr?'':tr.fileId?'file':(tr.gens||[])[0]||'';
+function renderAdmBooks(){$('#admBooks').innerHTML=books.map(b=>`<div class="acard">
+ <div class="srow"><input value="${esc(b.title)}" data-btitle="${esc(b.id)}" aria-label="Titre du livre"><button type="button" class="btn small danger" data-bdel="${esc(b.id)}">Supprimer le livre</button></div>
+ <input value="${esc(b.credit||'')}" data-bcredit="${esc(b.id)}" placeholder="Auteur, lecteur, licence" aria-label="Crédits">
+ <div class="hint">${b.chapters.length} chapitre${b.chapters.length>1?'s':''} (piste voix : narrateur et personnages)</div>
+ <details class="more"${b.chapters.length?'':' open'}><summary>Modifier les chapitres</summary>
+  <div class="hint">Un chapitre par ligne : Titre | lien du fichier mp3</div>
+  <textarea rows="6" data-bch="${esc(b.id)}">${esc(b.chapters.filter(c=>!c.fileId).map(c=>c.t+' | '+c.url).join('\n'))}</textarea>
+  <div class="srow"><button type="button" class="btn small" data-bchsave="${esc(b.id)}">Enregistrer les chapitres</button><label class="btn small upl">+ Chapitres depuis mes fichiers<input type="file" accept="audio/*" multiple data-bchfile="${esc(b.id)}" hidden></label></div>
+ </details>
+ <div class="two"><label class="f"><span>Piste effets sonores (FX)</span><select data-btrack="${esc(b.id)}|fx">${trackOpts()}</select></label>
+ <label class="f"><span>Piste musique d'ambiance</span><select data-btrack="${esc(b.id)}|music">${trackOpts()}</select></label></div>
+ <input type="file" accept="audio/*" data-btfile="${esc(b.id)}" hidden></div>`).join('')||'<p class="hint">Aucun livre.</p>';
+ for(const b of books)for(const k of['fx','music']){const s=$(`[data-btrack="${b.id}|${k}"]`);if(s)s.value=trackVal(b[k])}}
+let pendingTrack=null;
+$('#adm').addEventListener('change',async e=>{const t=e.target,ds=t.dataset;const B=id=>books.find(x=>x.id===id);
+ if(ds.btitle){const b=B(ds.btitle);b.title=t.value.trim()||b.title;saveBooks()}
+ if(ds.bcredit){B(ds.bcredit).credit=t.value.trim();saveBooks()}
+ if(ds.btrack){const[id,k]=ds.btrack.split('|'),b=B(id);if(t.value==='file'){pendingTrack={id,k};$(`[data-btfile="${id}"]`).click();return}
+  b[k]=t.value?{gens:[t.value],vol:(b[k]&&b[k].vol)||.3}:null;saveBooks()}
+ if(ds.btfile&&t.files[0]&&pendingTrack){const b=B(pendingTrack.id),fid=uid();try{await fput(fid,t.files[0]);b[pendingTrack.k]={fileId:fid,vol:(b[pendingTrack.k]&&b[pendingTrack.k].vol)||.3};saveBooks()}catch(err){$('#admMsg').textContent='Impossible d\'enregistrer ce fichier.'}pendingTrack=null;t.value='';renderAdmBooks()}
+ if(ds.bchfile){const b=B(ds.bchfile);for(const f of t.files){const fid=uid();try{await fput(fid,f);b.chapters.push({t:f.name.replace(/\.[^.]+$/,''),fileId:fid})}catch(err){$('#admMsg').textContent='Impossible d\'enregistrer '+f.name}}saveBooks();renderAdmBooks()}});
+$('#adm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
+ if(ds.bdel){if(!ds.sure){ds.sure=1;b.textContent='Confirmer ?';return}books=books.filter(x=>x.id!==ds.bdel);saveBooks();renderAdmBooks()}
+ if(ds.bchsave){const bk=books.find(x=>x.id===ds.bchsave);const lines=$(`[data-bch="${ds.bchsave}"]`).value.split('\n').map(l=>l.trim()).filter(Boolean);
+  const links=lines.map(l=>{const i=l.lastIndexOf('|');return i<0?{t:'Chapitre',url:l}:{t:l.slice(0,i).trim(),url:l.slice(i+1).trim()}}).filter(c=>/^https?:\/\//.test(c.url));
+  bk.chapters=links.concat(bk.chapters.filter(c=>c.fileId));saveBooks();renderAdmBooks()}
+ if(b.id==='admAddB'){const t=$('#admNewB').value.trim();if(!t)return;books.push({id:uid(),title:t,credit:'',chapters:[],fx:{gens:['rain'],vol:.3},music:{gens:['pad'],vol:.25}});$('#admNewB').value='';saveBooks();renderAdmBooks()}
+ if(b.id==='admResetB'){if(!ds.sure){ds.sure=1;b.textContent='Confirmer : remettre les livres d\'origine ?';return}books=JSON.parse(JSON.stringify(DEF_BOOKS));saveBooks();delete ds.sure;b.textContent='Remettre les livres d\'origine';renderAdmBooks()}});
 
 recompute();renderAlarms();renderArm();tick();
 }
