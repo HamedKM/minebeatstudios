@@ -157,11 +157,12 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
     <div class="tip"><h3>Activez à chaque ouverture</h3><p>Le navigateur n'autorise le son qu'après un toucher. Touchez « Activer le réveil » quand vous ouvrez la page. Si elle reste ouverte, inutile de recommencer le lendemain.</p></div>
     <div class="tip"><h3>Laissez la page ouverte</h3><p>Gardez cet onglet au premier plan, l'appareil branché et le volume du système monté. Une page web ne peut pas sonner si le navigateur est fermé.</p></div>
     <div class="tip"><h3>Le secours veille</h3><p>Si la radio ou la vidéo ne démarre pas, se coupe ou reste muette, une sonnerie de secours (fabriquée par la page, sans internet) prend le relais.</p></div>
+    <div class="tip"><h3>Mode silencieux</h3><p>La page est prévue pour sonner même avec le bouton silencieux de l'iPhone activé. Si vous n'entendez rien, vérifiez quand même le volume et le Bluetooth.</p></div>
     <div class="tip"><h3>Sur téléphone</h3><p>Un téléphone verrouillé endort la page. L'idéal : une vieille tablette ou un vieux téléphone posé sur la table de nuit, branché.</p></div>
   </div>
 </section>
 
-<p class="note" style="text-align:center;padding-bottom:24px"><button type="button" class="linkb" id="admBtn">Administration des ambiances</button><br>Version 13 · 3 décembre, 01 h 45</p>
+<p class="note" style="text-align:center;padding-bottom:24px"><button type="button" class="linkb" id="admBtn">Administration des ambiances</button><br>Version 14 · 4 décembre, 02 h 15</p>
 <div id="ytPrev" hidden></div>
 
 <div class="sleep" id="sleep" hidden>
@@ -638,11 +639,15 @@ setInterval(tick,1000);
 
 /* ---------- activation (son autorisé + écran allumé) ---------- */
 let armed=false,wl=null;
-function unlock(){try{const c=ac();if(c.state!=='running')c.resume().catch(()=>{})}catch(e){}}
+/* iPhone : sans ceci, les sons fabriqués par la page sont coupés par le bouton silencieux */
+const SILENT='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';let silentEl=null;
+function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ try{const c=ac();if(c.state!=='running')c.resume().catch(()=>{})}catch(e){}
+ try{if(!silentEl){silentEl=new Audio(SILENT);silentEl.loop=true;silentEl.setAttribute('playsinline','')}if(silentEl.paused)silentEl.play().catch(()=>{})}catch(e){}}
 async function lock(){try{if('wakeLock'in navigator&&document.visibilityState==='visible'&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;renderArm()})}}catch(e){}renderArm()}
 function renderArm(){const b=$('#armBtn'),ok=armed&&ctx&&ctx.state==='running';b.className='btn arm '+(ok?'on':'off');
  b.textContent=ok?(wl?'Réveil actif · écran maintenu allumé':'Réveil actif · gardez l\'écran allumé'):'Activer le réveil (touchez ici)'}
-$('#armBtn').onclick=async()=>{armed=true;const c=ac();await c.resume().catch(()=>{});const o=c.createOscillator(),g=c.createGain();g.gain.value=.0001;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.1);lock();
+$('#armBtn').onclick=async()=>{armed=true;unlock();const c=ac();await c.resume().catch(()=>{});const o=c.createOscillator(),g=c.createGain();g.gain.value=.0001;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.1);lock();
  if(/Android/i.test(navigator.userAgent)&&alarms.some(a=>a.enabled&&a.light>0&&a.torch)&&navigator.mediaDevices)navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(s=>s.getTracks().forEach(t=>t.stop())).catch(()=>{})};
 document.addEventListener('pointerdown',unlock);
 /* ---------- mode nuit : écran noir après 30 s sans toucher ---------- */
