@@ -80,6 +80,7 @@ dialog .player{position:sticky;left:auto;right:auto;bottom:0;margin:0;max-width:
 textarea{font:inherit;font-size:15px;width:100%;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .acard{border:1px solid var(--line);border-radius:16px;padding:12px;margin:12px 0;display:grid;gap:8px}
 .linkb{font:inherit;font-size:14px;background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;min-height:44px}
+.native .webonly{display:none!important}
 .dawn{position:fixed;inset:0;z-index:9;background:#000;color:#ffd9b8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;transition:background 1s linear}
 .dawn[hidden]{display:none}.dawn .clock{font-size:clamp(64px,18vw,170px)}.dawn .lbl{font-size:20px;font-weight:600}
 .dawn .btn{background:transparent;color:inherit;border-color:currentColor}
@@ -132,7 +133,7 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
 <body>
 <header class="top">
   <div class="brand">Radio réveil</div>
-  <button id="armBtn" class="btn arm off">Activer le réveil</button>
+  <button id="armBtn" class="btn arm off webonly">Activer le réveil</button>
 </header>
 
 <section class="hero">
@@ -154,15 +155,15 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
 <section class="band">
   <h2 style="margin-bottom:16px">Pour être sûr de se réveiller</h2>
   <div class="tips">
-    <div class="tip"><h3>Activez à chaque ouverture</h3><p>Le navigateur n'autorise le son qu'après un toucher. Touchez « Activer le réveil » quand vous ouvrez la page. Si elle reste ouverte, inutile de recommencer le lendemain.</p></div>
+    <div class="tip webonly"><h3>Activez à chaque ouverture</h3><p>Le navigateur n'autorise le son qu'après un toucher. Touchez « Activer le réveil » quand vous ouvrez la page. Si elle reste ouverte, inutile de recommencer le lendemain.</p></div>
     <div class="tip"><h3>Laissez la page ouverte</h3><p>Gardez cet onglet au premier plan, l'appareil branché et le volume du système monté. Une page web ne peut pas sonner si le navigateur est fermé.</p></div>
     <div class="tip"><h3>Le secours veille</h3><p>Si la radio ou la vidéo ne démarre pas, se coupe ou reste muette, une sonnerie de secours (fabriquée par la page, sans internet) prend le relais.</p></div>
     <div class="tip"><h3>Mode silencieux</h3><p>La page est prévue pour sonner même avec le bouton silencieux de l'iPhone activé. Si vous n'entendez rien, vérifiez quand même le volume et le Bluetooth.</p></div>
-    <div class="tip"><h3>Sur téléphone</h3><p>Un téléphone verrouillé endort la page. L'idéal : une vieille tablette ou un vieux téléphone posé sur la table de nuit, branché.</p></div>
+    <div class="tip webonly"><h3>Sur téléphone</h3><p>Un téléphone verrouillé endort la page. L'idéal : une vieille tablette ou un vieux téléphone posé sur la table de nuit, branché.</p></div>
   </div>
 </section>
 
-<p class="note" style="text-align:center;padding-bottom:24px"><button type="button" class="linkb" id="admBtn">Administration des ambiances</button><br>Version 14 · 4 décembre, 02 h 15</p>
+<p class="note" style="text-align:center;padding-bottom:24px"><button type="button" class="linkb" id="admBtn">Administration des ambiances</button><br>Version 15 · 5 décembre, 16 h 40</p>
 <div id="ytPrev" hidden></div>
 
 <div class="sleep" id="sleep" hidden>
@@ -288,7 +289,7 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
       <select id="fLight" aria-label="Durée de la lumière"><option value="0">Non</option><option value="1">Oui, en 1 minute</option><option value="2">Oui, en 2 minutes</option><option value="3">Oui, en 3 minutes</option><option value="4">Oui, en 4 minutes</option><option value="5">Oui, en 5 minutes</option></select>
       <div id="wLight">
         <div class="seg sub" id="fLWhen"><button type="button" data-w="before"></button><button type="button" data-w="with"></button></div>
-        <label class="opt"><input type="checkbox" id="fTorch"> Allumer aussi la lampe torche (Android seulement)</label>
+        <label class="opt"><input type="checkbox" id="fTorch"> <span id="fTorchL">Allumer aussi la lampe torche (Android seulement)</span></label>
         <div class="hint">L'écran passe doucement du noir au rouge, puis au blanc. La lampe torche demande l'accès à l'appareil photo : c'est le seul moyen pour une page web de l'allumer. Elle ne marche pas sur iPhone.</div>
       </div>
     </div>
@@ -349,6 +350,7 @@ const fput=(k,v)=>idb('readwrite',s=>s.put(v,k)),fget=k=>idb('readonly',s=>s.get
 
 /* ---------- moteur audio : sonneries fabriquées par la page ---------- */
 let ctx=null;
+const RA=(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()&&Capacitor.Plugins&&Capacitor.Plugins.ReveilAlarm)||null;
 function ac(){if(!ctx){const C=window.AudioContext||window.webkitAudioContext;ctx=new C();ctx.onstatechange=renderArm}return ctx}
 function osc(out,t,f,d,o={}){const type=o.type||'sine',v=o.v??.4,a=o.a??.005;const c=ctx,n=c.createOscillator(),g=c.createGain();
   n.type=type;n.frequency.setValueAtTime(f,t);if(o.f2)n.frequency.exponentialRampToValueAtTime(o.f2,t+d);
@@ -553,7 +555,7 @@ function recompute(){const now=Date.now();for(const a of alarms)due[a.id]=a.enab
 function daysTxt(d){const s=[...d].sort().join();if(!d.length)return'Une seule fois';if(d.length===7)return'Tous les jours';if(s==='1,2,3,4,5')return'En semaine';if(s==='0,6')return'Le week-end';
  return[1,2,3,4,5,6,0].filter(x=>d.includes(x)).map(x=>DAYN[x]).join(' ')}
 function srcTxt(a){if(a.mode==='random')return'Sonnerie différente chaque matin ('+a.pool.filter(getItem).length+' au choix)';const it=getItem(a.source);return it?TYPEN[it.type]+' : '+it.name:'Son introuvable (secours utilisé)'}
-function renderAlarms(){const box=$('#alarms');
+function renderAlarms(){nativeSync();const box=$('#alarms');
  box.innerHTML=alarms.length?alarms.map(a=>`<div class="al ${a.enabled?'':'offa'}"><div class="row" style="margin:0"><div class="t">${esc(a.time)}</div>
   <label class="sw" title="Activer"><input type="checkbox" data-tog="${a.id}" ${a.enabled?'checked':''} aria-label="Activer ${esc(a.label||a.time)}"><span></span></label></div>
   <div><b>${esc(a.label||'Réveil')}</b></div><div class="meta">${esc(daysTxt(a.days))} · ${esc(srcTxt(a))}</div>
@@ -585,7 +587,7 @@ async function ring(a,{test=false,item=null}={}){stopSleep();if(R)stopRing();sto
  r.main=makePlayer(item,$('#ytRing'));r.main.setVol(a.vs/100);
  try{await r.main.start()}catch(e){r.err=e&&e.message||'démarrage impossible'}
  if(R!==r){r.main.stop();return}
- if(r.err)backup(r.err)}
+ if(r.err)backup(r.err);else if(RA)RA.stopSound().catch(()=>{})}
 function backup(why){const r=R;if(!r||r.backup)return;
  if(r.a.bOn===false){$('#rSt').textContent='Problème : '+why+' (sonnerie de secours désactivée)';return}
  r.backup=tonePlayer(r.a.backup||'mecanique');r.bt0=Date.now();r.backup.start().then(()=>r.backup.setVol(1));
@@ -598,16 +600,17 @@ function startLight(a,end){stopLight();LT={a,start:Date.now(),end,torch:null,tor
  $('#dawnL').textContent='Réveil à '+new Date(end).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});lock();lightTick()}
 function lightTick(){const l=LT;if(!l)return;const p=Math.max(0,Math.min(1,(Date.now()-l.start)/Math.max(1,l.end-l.start)));
  const d=$('#dawn');d.style.background=dawnColor(p);d.style.color=p>.7?'#4a2a14':'#ffd9b8';$('#dawnT').textContent=$('#rClock').textContent;
- if(p>.35&&!l.torchTried){l.torchTried=true;if(l.a.torch&&/Android/i.test(navigator.userAgent))torchOn(l)}
+ if(RA){RA.setBrightness({level:.05+.95*p}).catch(()=>{});if(l.a.torch)RA.setTorch({level:p>.2?p:0}).catch(()=>{})}
+ else if(p>.35&&!l.torchTried){l.torchTried=true;if(l.a.torch&&/Android/i.test(navigator.userAgent))torchOn(l)}
  const rg=$('#ring');if(!rg.hidden){rg.style.background=dawnColor(p);rg.classList.toggle('bright',p>.7)}}
 async function torchOn(l){try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
  const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const t=s.getVideoTracks()[0];
  const cap=t.getCapabilities?t.getCapabilities():{};if(!cap.torch||LT!==l){s.getTracks().forEach(x=>x.stop());return}
  await t.applyConstraints({advanced:[{torch:true}]});l.torch=s}catch(e){}}
-function stopLight(){if(LT&&LT.torch)LT.torch.getTracks().forEach(t=>t.stop());LT=null;$('#dawn').hidden=true}
+function stopLight(){if(RA&&LT){RA.setBrightness({level:-1}).catch(()=>{});RA.setTorch({level:0}).catch(()=>{})}if(LT&&LT.torch)LT.torch.getTracks().forEach(t=>t.stop());LT=null;$('#dawn').hidden=true}
 $('#dawnOff').onclick=stopLight;
 function testAlarm(a){unlock();clearTimeout(testT);if(a.light>0&&a.lightWhen!=='with'){startLight(a,Date.now()+10000);testT=setTimeout(()=>ring(a,{test:true}),10000)}else ring(a,{test:true})}
-function stopRing(){stopLight();clearTimeout(testT);if(!R)return;try{R.main&&R.main.stop()}catch(e){}try{R.backup&&R.backup.stop()}catch(e){}R=null;$('#ring').hidden=true}
+function stopRing(){stopLight();clearTimeout(testT);if(RA)RA.dismiss().catch(()=>{});if(!R)return;try{R.main&&R.main.stop()}catch(e){}try{R.backup&&R.backup.stop()}catch(e){}R=null;$('#ring').hidden=true}
 function ringTick(){const r=R;if(!r)return;const now=Date.now(),el=(now-r.t0)/1000,a=r.a;
  const v=a.volMode==='const'?a.vm/100:Math.min(1,(a.vs+(a.vm-a.vs)*Math.min(1,el/a.ramp))/100);
  if(r.main&&!r.mainDead){r.main.setVol(v);r.main.pump()}$('#rMeter').style.width=Math.round(v*100)+'%';
@@ -616,7 +619,7 @@ function ringTick(){const r=R;if(!r)return;const now=Date.now(),el=(now-r.t0)/10
   if(r.fails>=2){r.mainDead=true;try{r.main.stop()}catch(e){}backup(h.why)}}
  if(a.insist>0&&!r.insisted&&el>a.insist*60){r.insisted=true;if(!r.backup)backup('vous dormez encore ?')}}
 $('#rStop').onclick=()=>stopRing();
-$('#rSnooze').onclick=()=>{if(!R)return;snoozeAt={t:Date.now()+R.a.snooze*60000,a:R.a,item:R.item};stopRing();renderNext();
+$('#rSnooze').onclick=()=>{if(!R)return;snoozeAt={t:Date.now()+R.a.snooze*60000,a:R.a,item:R.item};stopRing();renderNext();nativeSync();
  $('#next').textContent='Répétition à '+new Date(snoozeAt.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})};
 
 /* ---------- horloge et planificateur (minuterie en arrière-plan) ---------- */
@@ -644,7 +647,7 @@ const SILENT='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAAB
 function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
  try{const c=ac();if(c.state!=='running')c.resume().catch(()=>{})}catch(e){}
  try{if(!silentEl){silentEl=new Audio(SILENT);silentEl.loop=true;silentEl.setAttribute('playsinline','')}if(silentEl.paused)silentEl.play().catch(()=>{})}catch(e){}}
-async function lock(){try{if('wakeLock'in navigator&&document.visibilityState==='visible'&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;renderArm()})}}catch(e){}renderArm()}
+async function lock(){if(RA){RA.keepAwake({on:true}).catch(()=>{});return}try{if('wakeLock'in navigator&&document.visibilityState==='visible'&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;renderArm()})}}catch(e){}renderArm()}
 function renderArm(){const b=$('#armBtn'),ok=armed&&ctx&&ctx.state==='running';b.className='btn arm '+(ok?'on':'off');
  b.textContent=ok?(wl?'Réveil actif · écran maintenu allumé':'Réveil actif · gardez l\'écran allumé'):'Activer le réveil (touchez ici)'}
 $('#armBtn').onclick=async()=>{armed=true;unlock();const c=ac();await c.resume().catch(()=>{});const o=c.createOscillator(),g=c.createGain();g.gain.value=.0001;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.1);lock();
@@ -657,7 +660,7 @@ function nightTick(now,d){const n=$('#night');
  if(n.hidden){if(now-lastAct>30000&&!$('#dlg').open&&!R&&!LT&&!$('#adm').open&&(alarms.some(a=>a.enabled)||S)){n.hidden=false;nightMove()}}
  if(n.hidden)return;if(R||LT){n.hidden=true;return}
  $('#nT').textContent=pad(d.getHours())+':'+pad(d.getMinutes());$('#nD').textContent=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
- $('#nW').hidden=!!(armed&&ctx&&ctx.state==='running');if(d.getSeconds()===0&&d.getMinutes()%5===0)nightMove()}
+ $('#nW').hidden=!!(RA||armed&&ctx&&ctx.state==='running');if(d.getSeconds()===0&&d.getMinutes()%5===0)nightMove()}
 function nightMove(){const b=$('#nBox');b.style.left=(40+Math.random()*20)+'%';b.style.top=(38+Math.random()*24)+'%'}
 $('#night').addEventListener('pointerdown',()=>{$('#night').hidden=true;lastAct=Date.now();if(!(armed&&ctx&&ctx.state==='running'))$('#armBtn').click()});
 document.addEventListener('visibilitychange',()=>{if(armed&&document.visibilityState==='visible'){unlock();lock()}});
@@ -999,6 +1002,20 @@ $('#adm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
  if(b.id==='admAddB'){const t=$('#admNewB').value.trim();if(!t)return;books.push({id:uid(),title:t,credit:'',chapters:[],fx:{gens:['rain'],vol:.3},music:{gens:['pad'],vol:.25}});$('#admNewB').value='';saveBooks();renderAdmBooks()}
  if(b.id==='admResetB'){if(!ds.sure){ds.sure=1;b.textContent='Confirmer : remettre les livres d\'origine ?';return}books=JSON.parse(JSON.stringify(DEF_BOOKS));saveBooks();delete ds.sure;b.textContent='Remettre les livres d\'origine';renderAdmBooks()}});
 
+/* ---------- dans l'app iPhone / Android : vraies alarmes du téléphone ---------- */
+function nativeSync(){if(!RA)return;clearTimeout(nativeSync.t);nativeSync.t=setTimeout(()=>{const list=[];
+ for(const a of alarms){const at=due[a.id];if(at)list.push({id:a.id,at,label:a.label||'Réveil'})}
+ if(snoozeAt)list.push({id:'snooze:'+snoozeAt.a.id,at:snoozeAt.t,label:'Répétition'});RA.schedule({alarms:list}).catch(()=>{})},300)}
+async function nativeLaunch(){if(!RA)return;let r;try{r=await RA.getLaunchAlarm()}catch(e){return}if(!r||!r.id)return;
+ const snz=r.id.startsWith('snooze:'),id=snz?r.id.slice(7):r.id,a=alarms.find(x=>x.id===id);
+ if(!a){RA.dismiss().catch(()=>{});return}
+ if(R&&R.a.id===a.id){if(!R.err&&!R.mainDead)RA.stopSound().catch(()=>{});return}
+ if(!snz&&!a.days.length){a.enabled=false;saveAlarms();recompute();renderAlarms()}
+ if(snz&&snoozeAt&&snoozeAt.a.id===id){const s=snoozeAt;snoozeAt=null;ring(s.a,{item:s.item})}else ring(a)}
+if(RA){document.documentElement.classList.add('native');armed=true;
+ $('#fTorchL').textContent='Allumer aussi la lampe torche, progressivement';
+ RA.askPermissions().catch(()=>{});RA.addListener('alarmFired',nativeLaunch);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')nativeLaunch()});nativeLaunch()}
 recompute();renderAlarms();renderArm();tick();
 }
 </script>

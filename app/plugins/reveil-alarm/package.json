@@ -1,0 +1,16 @@
+{
+  "name": "reveil-alarm",
+  "version": "0.1.0",
+  "description": "Alarmes natives du Radio Réveil (Android et iOS)",
+  "main": "index.js",
+  "license": "MIT",
+  "author": "Minebeat Studios",
+  "files": ["android/", "ios/", "ReveilAlarm.podspec", "index.js"],
+  "capacitor": {
+    "ios": { "src": "ios" },
+    "android": { "src": "android" }
+  },
+  "peerDependencies": {
+    "@capacitor/core": ">=7.0.0"
+  }
+}

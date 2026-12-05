@@ -1,0 +1,11 @@
+{
+  "appId": "com.minebeatstudios.radioreveil",
+  "appName": "Radio Réveil",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  },
+  "ios": {
+    "contentInset": "never"
+  }
+}
