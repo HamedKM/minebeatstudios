@@ -9,6 +9,9 @@ on:
       - '.github/workflows/app-radio-reveil.yml'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 concurrency:
   group: app-radio-reveil
   cancel-in-progress: true
@@ -35,6 +38,8 @@ jobs:
         run: node scripts/prepare-www.mjs
       - name: Créer le projet Android
         run: npx cap add android
+      - name: Icône et écran de démarrage
+        run: npx capacitor-assets generate --android --iconBackgroundColor '#2a2038' --splashBackgroundColor '#2a2038'
       - name: Synchroniser
         run: npx cap sync android
       - name: Fabriquer l'APK
@@ -44,6 +49,13 @@ jobs:
         with:
           name: radio-reveil-android
           path: app/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publier l'APK à une adresse fixe
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk radio-reveil.apk
+          gh release view app-android >/dev/null 2>&1 || gh release create app-android --title "Radio Réveil · Android (test)" --notes "APK de test, mis à jour automatiquement à chaque modification." --prerelease
+          gh release upload app-android radio-reveil.apk --clobber
 
   ios:
     name: iOS (vérification de la fabrication)
@@ -69,6 +81,8 @@ jobs:
         run: npx cap add ios
       - name: Réglages iOS
         run: node scripts/patch-ios.mjs
+      - name: Icône et écran de démarrage
+        run: npx capacitor-assets generate --ios --iconBackgroundColor '#2a2038' --splashBackgroundColor '#2a2038'
       - name: Synchroniser
         run: npx cap sync ios
       - name: Fabriquer pour le simulateur
