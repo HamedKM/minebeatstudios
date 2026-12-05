@@ -163,7 +163,7 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
   </div>
 </section>
 
-<p class="note" style="text-align:center;padding-bottom:24px"><button type="button" class="linkb" id="admBtn">Administration des ambiances</button><br>Version 15 · 5 décembre, 16 h 40</p>
+<p class="note" style="text-align:center;padding-bottom:24px"><button type="button" class="linkb" id="admBtn">Administration des ambiances</button><br>Version 16 · 5 décembre, 16 h 35</p>
 <div id="ytPrev" hidden></div>
 
 <div class="sleep" id="sleep" hidden>
@@ -648,7 +648,7 @@ function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='pla
  try{const c=ac();if(c.state!=='running')c.resume().catch(()=>{})}catch(e){}
  try{if(!silentEl){silentEl=new Audio(SILENT);silentEl.loop=true;silentEl.setAttribute('playsinline','')}if(silentEl.paused)silentEl.play().catch(()=>{})}catch(e){}}
 async function lock(){if(RA){RA.keepAwake({on:true}).catch(()=>{});return}try{if('wakeLock'in navigator&&document.visibilityState==='visible'&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;renderArm()})}}catch(e){}renderArm()}
-function renderArm(){const b=$('#armBtn'),ok=armed&&ctx&&ctx.state==='running';b.className='btn arm '+(ok?'on':'off');
+function renderArm(){const b=$('#armBtn'),ok=armed&&ctx&&ctx.state==='running';b.classList.toggle('on',ok);b.classList.toggle('off',!ok);if(RA)b.hidden=true;
  b.textContent=ok?(wl?'Réveil actif · écran maintenu allumé':'Réveil actif · gardez l\'écran allumé'):'Activer le réveil (touchez ici)'}
 $('#armBtn').onclick=async()=>{armed=true;unlock();const c=ac();await c.resume().catch(()=>{});const o=c.createOscillator(),g=c.createGain();g.gain.value=.0001;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.1);lock();
  if(/Android/i.test(navigator.userAgent)&&alarms.some(a=>a.enabled&&a.light>0&&a.torch)&&navigator.mediaDevices)navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(s=>s.getTracks().forEach(t=>t.stop())).catch(()=>{})};
